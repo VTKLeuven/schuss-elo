@@ -9,24 +9,50 @@
     "backgroundColor": "#F3F6EE",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "be.vtk.schuss"
+      "bundleIdentifier": "be.vtk.schuss",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "nl"
+      }
     },
     "android": {
-      "package": "be.vtk.schuss"
+      "package": "be.vtk.schuss",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#0F3D2E"
+      }
     },
     "plugins": [
       "expo-router",
       "expo-font",
       "expo-sqlite",
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash.png",
+          "imageWidth": 180,
+          "backgroundColor": "#0F3D2E"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false
     },
     "web": {
       "output": "single",
-      "bundler": "metro"
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Schuss",
+      "shortName": "Schuss",
+      "themeColor": "#0F3D2E",
+      "backgroundColor": "#0F3D2E",
+      "lang": "nl"
     },
     "extra": {
       "router": {
@@ -44,6 +70,7 @@
     },
     "updates": {
       "url": "https://u.expo.dev/87288c2e-1047-4e3d-abf4-3fdebe800c4e"
-    }
+    },
+    "icon": "./assets/images/icon.png"
   }
 }

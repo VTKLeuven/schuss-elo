@@ -1,9 +1,15 @@
 import { newId } from './auth.js';
 import {
   SCHUSS_APPROVALS_NEEDED,
+  SCHUSS_COINS_LOSS,
+  SCHUSS_COINS_WIN,
+  SCHUSS_DEFAULT_MAT,
   SCHUSS_ERROR,
   SCHUSS_GAME_DAYS,
+  SCHUSS_KRING_MAT_PRICE,
   SCHUSS_KRING_TOP,
+  SCHUSS_MATS,
+  SCHUSS_MAX_GAMES_PER_DAY,
   SCHUSS_MAX_OPEN_GAMES,
   SCHUSS_MERGE_MINUTES,
   SCHUSS_REJECTIONS_TO_FAIL,
@@ -19,10 +25,14 @@ import {
   type SchussKringStanding,
   type SchussKringWithCount,
   type SchussLeaderboard,
+  type SchussMat,
   type SchussMe,
   type SchussPlayer,
   type SchussPlayerProfile,
   type SchussPlayerSearch,
+  type SchussPlayerStats,
+  type SchussRival,
+  type SchussShop,
   type SchussTeam,
 } from './contract.js';
 import { sql } from './db.js';
@@ -58,18 +68,21 @@ type PlayerRow = {
   k_slug: string | null;
   k_name: string | null;
   k_color: string | null;
+  k_color2: string | null;
 };
 
 /** De kolommen van een speler met zijn kring, voor na `SELECT`. Vereist `users u LEFT JOIN kringen k`. */
 const PLAYER_COLUMNS = sql`
   u.id, u.name, u.rating, u.peak_rating, u.games, u.wins,
-  k.id AS k_id, k.slug AS k_slug, k.name AS k_name, k.color AS k_color`;
+  k.id AS k_id, k.slug AS k_slug, k.name AS k_name, k.color AS k_color, k.color2 AS k_color2`;
 
 /** Wie meedoet en zichtbaar is: een kring gekozen, en niet verwijderd. */
 const VISIBLE = sql`u.deleted_at IS NULL AND u.joined_at IS NOT NULL`;
 
-function toKring(row: { k_id: string | null; k_slug: string | null; k_name: string | null; k_color: string | null }): SchussKring | null {
-  return row.k_id ? { id: row.k_id, slug: row.k_slug!, name: row.k_name!, color: row.k_color! } : null;
+type KringColumns = { k_id: string | null; k_slug: string | null; k_name: string | null; k_color: string | null; k_color2: string | null };
+
+function toKring(row: KringColumns): SchussKring | null {
+  return row.k_id ? { id: row.k_id, slug: row.k_slug!, name: row.k_name!, color: row.k_color!, color2: row.k_color2! } : null;
 }
 
 function toPlayer(row: PlayerRow): SchussPlayer {
@@ -202,8 +215,8 @@ async function rankOf(rating: number, games: number, kringId?: string): Promise<
 }
 
 export async function schussMe(userId: string): Promise<SchussMe> {
-  const [row] = await sql<(PlayerRow & { joined_at: Date | null })[]>`
-    SELECT ${PLAYER_COLUMNS}, u.joined_at FROM users u LEFT JOIN kringen k ON k.id = u.kring_id
+  const [row] = await sql<(PlayerRow & { joined_at: Date | null; coins: number; mat: string })[]>`
+    SELECT ${PLAYER_COLUMNS}, u.joined_at, u.coins, u.mat FROM users u LEFT JOIN kringen k ON k.id = u.kring_id
     WHERE u.id = ${userId}`;
   if (!row) throw fail(SCHUSS_ERROR.unauthenticated);
   return {
@@ -218,6 +231,8 @@ export async function schussMe(userId: string): Promise<SchussMe> {
           wins: row.wins,
           rank: await rankOf(row.rating, row.games),
           kring: toKring(row),
+          coins: row.coins,
+          mat: await matById(row.mat),
         }
       : null,
   };
@@ -240,12 +255,12 @@ export async function setName(userId: string, name: string): Promise<SchussMe> {
 }
 
 export async function listKringen(): Promise<SchussKringWithCount[]> {
-  const rows = await sql<{ id: string; slug: string; name: string; color: string; members: number }[]>`
-    SELECT k.id, k.slug, k.name, k.color,
+  const rows = await sql<(SchussKring & { members: number })[]>`
+    SELECT k.id, k.slug, k.name, k.color, k.color2,
       (SELECT count(*)::int FROM users u WHERE u.kring_id = k.id AND ${VISIBLE}) AS members
     FROM kringen k`;
   return rows
-    .map((r) => ({ id: r.id, slug: r.slug, name: r.name, color: r.color, members: r.members }))
+    .map((r) => ({ id: r.id, slug: r.slug, name: r.name, color: r.color, color2: r.color2, members: r.members }))
     .sort((a, b) => b.members - a.members || a.name.localeCompare(b.name, 'nl'));
 }
 
@@ -277,10 +292,10 @@ export async function createKring(userId: string, rawName: string): Promise<Schu
   const slug = kringSlug(name);
   if (name.length < 2 || name.length > 40 || slug.length < 2) throw fail(SCHUSS_ERROR.invalidKringName);
   await sql`
-    INSERT INTO kringen (id, slug, name, color, created_by)
-    VALUES (${`kring_${slug}`}, ${slug}, ${name}, ${colorFor(slug)}, ${userId})
+    INSERT INTO kringen (id, slug, name, color, color2, created_by)
+    VALUES (${`kring_${slug}`}, ${slug}, ${name}, ${colorFor(slug)}, '#F3F6EE', ${userId})
     ON CONFLICT (slug) DO NOTHING`;
-  const [row] = await sql<SchussKring[]>`SELECT id, slug, name, color FROM kringen WHERE slug = ${slug}`;
+  const [row] = await sql<SchussKring[]>`SELECT id, slug, name, color, color2 FROM kringen WHERE slug = ${slug}`;
   return row;
 }
 
@@ -418,6 +433,7 @@ export async function createGame(userId: string, input: SchussCreateGameInput, n
   await expireStale(now);
 
   // Gaf iemand anders dit potje net al in? Dan is dit een bevestiging.
+  // (Dat telt niet mee voor de daglimiet: het is geen nieuw potje.)
   const winners = input.winnerTeam === 1 ? input.team1 : input.team2;
   const losers = input.winnerTeam === 1 ? input.team2 : input.team1;
   const candidates = await sql<{ id: string; winner_team: number; players: { user_id: string; team: number }[] }[]>`
@@ -438,6 +454,24 @@ export async function createGame(userId: string, input: SchussCreateGameInput, n
   if (twin) {
     const game = await voteGame(userId, twin.id, true, now, { allowCreator: true });
     return { game, merged: true };
+  }
+
+  // Hoogstens SCHUSS_MAX_GAMES_PER_DAY potjes per speler per dag, tegen Elo boeren.
+  const busy = await sql<{ name: string; today: number }[]>`
+    SELECT u.name, count(g.id)::int AS today
+    FROM users u
+    JOIN game_players gp ON gp.user_id = u.id
+    JOIN games g ON g.id = gp.game_id AND g.status IN ('pending', 'verified')
+      AND g.created_at >= (date_trunc('day', ${now}::timestamptz AT TIME ZONE 'Europe/Brussels') AT TIME ZONE 'Europe/Brussels')
+    WHERE u.id IN ${sql(ids)}
+    GROUP BY u.id, u.name
+    HAVING count(g.id) >= ${SCHUSS_MAX_GAMES_PER_DAY}`;
+  if (busy.length > 0) {
+    const who = busy.map((b) => b.name.split(' ')[0]).join(' en ');
+    throw fail(
+      SCHUSS_ERROR.tooManyToday,
+      `${who} speelde vandaag al ${SCHUSS_MAX_GAMES_PER_DAY} potjes. Morgen mag er weer.`,
+    );
   }
 
   const [{ open }] = await sql<{ open: number }[]>`
@@ -537,7 +571,8 @@ export async function voteGame(
         WHERE game_id = ${gameId} AND user_id = ${r.id}`;
       await tx`
         UPDATE users SET rating = ${r.after}, peak_rating = greatest(peak_rating, ${r.after}),
-          games = games + 1, wins = wins + ${won ? 1 : 0}, last_played_at = ${now}
+          games = games + 1, wins = wins + ${won ? 1 : 0}, last_played_at = ${now},
+          coins = coins + ${won ? SCHUSS_COINS_WIN : SCHUSS_COINS_LOSS}
         WHERE id = ${r.id}`;
     }
     await tx`UPDATE games SET status = 'verified', resolved_at = ${now} WHERE id = ${gameId}`;
@@ -592,7 +627,7 @@ export async function leaderboard(viewerId: string, options: { kringSlug?: strin
   const limit = Math.min(Math.max(options.limit ?? 100, 1), 200);
   let kring: SchussKring | null = null;
   if (options.kringSlug) {
-    [kring] = await sql<SchussKring[]>`SELECT id, slug, name, color FROM kringen WHERE slug = ${options.kringSlug}`;
+    [kring] = await sql<SchussKring[]>`SELECT id, slug, name, color, color2 FROM kringen WHERE slug = ${options.kringSlug}`;
     if (!kring) throw fail(SCHUSS_ERROR.unknownKring);
   }
   const filter = sql`${VISIBLE} AND u.games > 0 ${kring ? sql`AND u.kring_id = ${kring.id}` : sql``}`;
@@ -641,7 +676,7 @@ export async function kringStandings(): Promise<SchussKringStanding[]> {
       const list = byKring.get(k.id) ?? [];
       const top = list.slice(0, SCHUSS_KRING_TOP);
       return {
-        kring: { id: k.id, slug: k.slug, name: k.name, color: k.color },
+        kring: { id: k.id, slug: k.slug, name: k.name, color: k.color, color2: k.color2 },
         members: k.members,
         activePlayers: list.length,
         rating: top.length ? Math.round(top.reduce((s, p) => s + p.rating, 0) / top.length) : 0,
@@ -667,18 +702,20 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function playerProfile(viewerId: string, playerId: string, now = new Date()): Promise<SchussPlayerProfile> {
   if (!UUID.test(playerId)) throw fail(SCHUSS_ERROR.playerNotFound);
-  const [row] = await sql<(PlayerRow & { joined_at: Date })[]>`
-    SELECT ${PLAYER_COLUMNS}, u.joined_at FROM users u LEFT JOIN kringen k ON k.id = u.kring_id
+  const [row] = await sql<(PlayerRow & { joined_at: Date; mat: string })[]>`
+    SELECT ${PLAYER_COLUMNS}, u.joined_at, u.mat FROM users u LEFT JOIN kringen k ON k.id = u.kring_id
     WHERE u.id = ${playerId} AND ${VISIBLE}`;
   if (!row) throw fail(SCHUSS_ERROR.playerNotFound);
 
-  const [history, recent, rank] = await Promise.all([
+  const [history, recent, rank, stats, mat] = await Promise.all([
     sql<{ rating_after: number; resolved_at: Date }[]>`
       SELECT gp.rating_after, g.resolved_at FROM game_players gp JOIN games g ON g.id = gp.game_id
       WHERE gp.user_id = ${playerId} AND g.status = 'verified' AND gp.rating_after IS NOT NULL
       ORDER BY g.resolved_at DESC LIMIT 100`,
     listGames(viewerId, { playerId, limit: 10 }, now),
     rankOf(row.rating, row.games),
+    playerStats(playerId, now),
+    matById(row.mat),
   ]);
 
   const points = [...history].reverse().map((h) => ({ at: h.resolved_at.toISOString(), rating: Math.round(h.rating_after) }));
@@ -691,5 +728,210 @@ export async function playerProfile(viewerId: string, playerId: string, now = ne
     rank,
     history: [...start, ...points],
     recent: recent.games,
+    stats,
+    mat,
   };
+}
+
+// -----------------------------------------------------------------------------
+// Statistieken
+// -----------------------------------------------------------------------------
+
+type StatRow = {
+  game_id: string;
+  team: number;
+  winner_team: number;
+  rating_before: number;
+  rating_after: number;
+  resolved_at: Date;
+  others: { user_id: string; team: number; rating_before: number | null }[];
+};
+
+/** Alles over iemands bevestigde potjes: reeksen, de laatste week, partners en tegenstanders. */
+async function playerStats(playerId: string, now: Date): Promise<SchussPlayerStats> {
+  const rows = await sql<StatRow[]>`
+    SELECT g.id AS game_id, gp.team, g.winner_team, gp.rating_before, gp.rating_after, g.resolved_at,
+      (SELECT json_agg(json_build_object('user_id', o.user_id, 'team', o.team, 'rating_before', o.rating_before))
+       FROM game_players o WHERE o.game_id = g.id AND o.user_id <> ${playerId}) AS others
+    FROM game_players gp JOIN games g ON g.id = gp.game_id
+    WHERE gp.user_id = ${playerId} AND g.status = 'verified' AND gp.rating_after IS NOT NULL
+    ORDER BY g.resolved_at ASC`;
+
+  let streak: SchussPlayerStats['streak'] = null;
+  let longestWinStreak = 0;
+  let run = 0;
+  let lowest = SCHUSS_START_RATING;
+  let bestGame: SchussPlayerStats['bestGame'] = null;
+  const week = { games: 0, wins: 0, delta: 0 };
+  const weekAgo = now.getTime() - 7 * DAY_MS;
+  let opponentSum = 0;
+  let opponentCount = 0;
+  const partners = new Map<string, { games: number; wins: number }>();
+  const opponents = new Map<string, { games: number; wins: number }>();
+
+  for (const r of rows) {
+    const won = r.team === r.winner_team;
+    const delta = r.rating_after - r.rating_before;
+    streak = streak && streak.won === won ? { won, length: streak.length + 1 } : { won, length: 1 };
+    run = won ? run + 1 : 0;
+    longestWinStreak = Math.max(longestWinStreak, run);
+    lowest = Math.min(lowest, r.rating_after);
+    if (!bestGame || delta > bestGame.delta) bestGame = { gameId: r.game_id, delta, at: r.resolved_at.toISOString() };
+    if (r.resolved_at.getTime() >= weekAgo) {
+      week.games += 1;
+      week.wins += won ? 1 : 0;
+      week.delta += delta;
+    }
+    for (const o of r.others ?? []) {
+      const book = o.team === r.team ? partners : opponents;
+      const entry = book.get(o.user_id) ?? { games: 0, wins: 0 };
+      entry.games += 1;
+      entry.wins += won ? 1 : 0;
+      book.set(o.user_id, entry);
+      if (o.team !== r.team && o.rating_before !== null) {
+        opponentSum += o.rating_before;
+        opponentCount += 1;
+      }
+    }
+  }
+
+  const ids = [...new Set([...partners.keys(), ...opponents.keys()])];
+  const people = ids.length
+    ? await sql<PlayerRow[]>`
+        SELECT ${PLAYER_COLUMNS} FROM users u LEFT JOIN kringen k ON k.id = u.kring_id
+        WHERE u.id IN ${sql(ids)} AND ${VISIBLE}`
+    : [];
+  const byId = new Map(people.map((p) => [p.id, toPlayer(p)]));
+  const rivals = (book: Map<string, { games: number; wins: number }>): SchussRival[] =>
+    [...book.entries()].flatMap(([id, v]) => {
+      const player = byId.get(id);
+      return player ? [{ player, games: v.games, wins: v.wins }] : [];
+    });
+
+  const partnerList = rivals(partners);
+  const opponentList = rivals(opponents);
+  const pick = <T>(list: T[], score: (x: T) => number) =>
+    list.reduce<T | null>((best, x) => (best === null || score(x) > score(best) ? x : best), null);
+
+  const bestPartner = pick(
+    partnerList.filter((p) => p.games >= 3),
+    (p) => p.wins / p.games + p.games / 1000,
+  );
+  const nemesis = pick(
+    opponentList.filter((o) => o.games - o.wins >= 2),
+    (o) => o.games - o.wins + (1 - o.wins / o.games) / 10,
+  );
+  const favouriteVictim = pick(
+    opponentList.filter((o) => o.wins >= 2),
+    (o) => o.wins + o.wins / o.games / 10,
+  );
+
+  return {
+    streak,
+    longestWinStreak,
+    lowestRating: Math.round(lowest),
+    week: { ...week, delta: Math.round(week.delta) },
+    bestGame: bestGame && bestGame.delta > 0 ? { ...bestGame, delta: Math.round(bestGame.delta) } : null,
+    averageOpponent: opponentCount ? Math.round(opponentSum / opponentCount) : null,
+    partners: [...partnerList].sort((a, b) => b.games - a.games || b.wins - a.wins).slice(0, 3),
+    bestPartner,
+    nemesis,
+    favouriteVictim,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Shop
+// -----------------------------------------------------------------------------
+
+function luminance(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function darken(hex: string, amount: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (c: number) => Math.round(c * (1 - amount)).toString(16).padStart(2, '0');
+  return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`;
+}
+
+/** Een kringmat: de donkerste kringkleur als plank, de lichtste als vliegers, het schild in het midden. */
+export function kringMat(kring: SchussKring): SchussMat {
+  const [dark, light] = luminance(kring.color) <= luminance(kring.color2) ? [kring.color, kring.color2] : [kring.color2, kring.color];
+  const board = luminance(dark) > 0.08 ? darken(dark, 0.55) : dark;
+  const kite = luminance(light) - luminance(board) < 0.25 ? '#F3F6EE' : light;
+  return { id: `kring:${kring.id}`, name: `${kring.name}-mat`, board, kite, ink: board, kring };
+}
+
+const defaultMat = SCHUSS_MATS.find((m) => m.id === SCHUSS_DEFAULT_MAT)!;
+
+function plainMat(m: (typeof SCHUSS_MATS)[number]): SchussMat {
+  return { id: m.id, name: m.name, board: m.board, kite: m.kite, ink: m.ink, kring: null };
+}
+
+async function matById(id: string): Promise<SchussMat> {
+  if (id.startsWith('kring:')) {
+    const [kring] = await sql<SchussKring[]>`SELECT id, slug, name, color, color2 FROM kringen WHERE id = ${id.slice(6)}`;
+    if (kring) return kringMat(kring);
+  }
+  return plainMat(SCHUSS_MATS.find((m) => m.id === id) ?? defaultMat);
+}
+
+export async function shop(userId: string): Promise<SchussShop> {
+  const [[me], owned] = await Promise.all([
+    sql<{ coins: number; mat: string; kring_id: string | null }[]>`SELECT coins, mat, kring_id FROM users WHERE id = ${userId}`,
+    sql<{ mat_id: string }[]>`SELECT mat_id FROM user_mats WHERE user_id = ${userId}`,
+  ]);
+  const has = new Set(owned.map((o) => o.mat_id));
+  // Je eigen kringmat, en de kringmatten die je ooit kocht (ook als je van kring veranderde).
+  const kringIds = [
+    ...new Set([...(me.kring_id ? [me.kring_id] : []), ...[...has].filter((id) => id.startsWith('kring:')).map((id) => id.slice(6))]),
+  ];
+  const kringen = kringIds.length
+    ? await sql<SchussKring[]>`SELECT id, slug, name, color, color2 FROM kringen WHERE id IN ${sql(kringIds)}`
+    : [];
+  const kringItems = kringIds.flatMap((id) => {
+    const k = kringen.find((x) => x.id === id);
+    return k ? [{ ...kringMat(k), price: SCHUSS_KRING_MAT_PRICE }] : [];
+  });
+
+  const items = [...kringItems, ...SCHUSS_MATS.map((m) => ({ ...plainMat(m), price: m.price }))].map((m) => ({
+    ...m,
+    owned: m.price === 0 || has.has(m.id),
+    equipped: m.id === me.mat,
+  }));
+  return { coins: me.coins, items };
+}
+
+/** Een mat kopen; je gebruikt ze meteen. */
+export async function buyMat(userId: string, matId: string): Promise<SchussShop> {
+  const current = await shop(userId);
+  const item = current.items.find((i) => i.id === matId);
+  if (!item) throw fail(SCHUSS_ERROR.unknownItem);
+  if (!item.owned) {
+    await sql.begin(async (tx) => {
+      const paid = await tx`
+        UPDATE users SET coins = coins - ${item.price}, mat = ${matId}
+        WHERE id = ${userId} AND coins >= ${item.price} RETURNING id`;
+      if (paid.length === 0) throw fail(SCHUSS_ERROR.notEnoughCoins);
+      await tx`INSERT INTO user_mats (user_id, mat_id, price) VALUES (${userId}, ${matId}, ${item.price})`;
+    });
+  } else {
+    await sql`UPDATE users SET mat = ${matId} WHERE id = ${userId}`;
+  }
+  return shop(userId);
+}
+
+/** Een mat die je al hebt, gebruiken. */
+export async function useMat(userId: string, matId: string): Promise<SchussShop> {
+  const current = await shop(userId);
+  const item = current.items.find((i) => i.id === matId);
+  if (!item) throw fail(SCHUSS_ERROR.unknownItem);
+  if (!item.owned) throw fail(SCHUSS_ERROR.notOwned);
+  await sql`UPDATE users SET mat = ${matId} WHERE id = ${userId}`;
+  return shop(userId);
 }

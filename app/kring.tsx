@@ -2,13 +2,15 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Alert } from '../src/dialog';
 import { errorMessage } from '../src/api/client';
 import type { SchussKringWithCount } from '../src/api/contract';
 import { schuss } from '../src/api/schuss';
 import { Cap } from '../src/components/Cap';
+import { KringShield } from '../src/components/KringShield';
 import { Body, Button, ErrorNote, Loading, Title } from '../src/components/ui';
 import { useSession } from '../src/state/session';
 import { C, F, S } from '../src/theme';
@@ -108,7 +110,7 @@ export default function KringScreen() {
             disabled={busy !== null}
             style={({ pressed }) => [styles.row, item.id === current && styles.rowCurrent, pressed && { opacity: 0.8 }]}
           >
-            <Cap size={36} color={item.color} />
+            <KringShield kring={item} size={38} />
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>{item.name}</Text>
               <Text style={styles.meta}>

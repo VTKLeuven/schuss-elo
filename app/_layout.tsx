@@ -57,6 +57,7 @@ export default function RootLayout() {
             options={{ presentation: 'fullScreenModal', gestureEnabled: false, contentStyle: { backgroundColor: C.glassDeep } }}
           />
           <Stack.Screen name="server" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="shop" options={{ presentation: 'modal' }} />
           <Stack.Screen name="potje/[id]" />
           <Stack.Screen name="speler/[id]" />
         </Stack>

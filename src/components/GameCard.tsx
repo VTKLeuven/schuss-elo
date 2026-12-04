@@ -57,7 +57,7 @@ function TeamRow({ game, team }: { game: SchussGame; team: 1 | 2 }) {
       <View style={styles.caps}>
         {players.map((p, i) => (
           <View key={p.userId} style={i > 0 ? { marginLeft: -10 } : undefined}>
-            <Cap size={36} color={p.kring?.color} initials={p.initials} />
+            <Cap size={36} color={p.kring?.color} color2={p.kring?.color2} initials={p.initials} />
             {pending ? <Badge player={p} /> : null}
           </View>
         ))}

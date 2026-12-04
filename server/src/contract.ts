@@ -27,6 +27,17 @@ export const SCHUSS_MAX_OPEN_GAMES = 10;
  */
 export const SCHUSS_MERGE_MINUTES = 30;
 
+/**
+ * Hoeveel potjes één speler per kalenderdag (Brusselse tijd) mag spelen, open
+ * of bevestigd. Per speler en niet per indiener: anders omzeil je het met vier
+ * accounts die om beurt ingeven.
+ */
+export const SCHUSS_MAX_GAMES_PER_DAY = 15;
+
+/** Muntjes per bevestigd potje: wie wint krijgt er meer, wie verliest een troostprijs. */
+export const SCHUSS_COINS_WIN = 10;
+export const SCHUSS_COINS_LOSS = 2;
+
 /** Foutcodes die de app kent. De app beslist op de code, niet op de tekst. */
 export const SCHUSS_ERROR = {
   unauthenticated: "UNAUTHENTICATED",
@@ -50,6 +61,10 @@ export const SCHUSS_ERROR = {
   tooManyOpen: "SCHUSS_TOO_MANY_OPEN",
   unknownKring: "SCHUSS_UNKNOWN_KRING",
   invalidKringName: "SCHUSS_INVALID_KRING_NAME",
+  tooManyToday: "SCHUSS_TOO_MANY_TODAY",
+  unknownItem: "SCHUSS_UNKNOWN_ITEM",
+  notEnoughCoins: "SCHUSS_NOT_ENOUGH_COINS",
+  notOwned: "SCHUSS_NOT_OWNED",
 } as const;
 
 export type SchussErrorCode = (typeof SCHUSS_ERROR)[keyof typeof SCHUSS_ERROR];
@@ -64,6 +79,8 @@ export type SchussKring = {
   name: string;
   /** `#RRGGBB` */
   color: string;
+  /** De tweede kleur: de dop is half de ene, half de andere. */
+  color2: string;
 };
 
 export type SchussKringWithCount = SchussKring & {
@@ -128,6 +145,9 @@ export type SchussViewerProfile = {
   /** Plaats in de globale ranglijst; `null` zolang je geen bevestigd potje hebt. */
   rank: number | null;
   kring: SchussKring | null;
+  coins: number;
+  /** De mat die je gekozen hebt in de shop. */
+  mat: SchussMat;
 };
 
 export type SchussMe = {
@@ -187,7 +207,71 @@ export type SchussPlayerProfile = {
   /** Elo na elk bevestigd potje, oudste eerst; het eerste punt is de start. */
   history: { at: string; rating: number }[];
   recent: SchussGame[];
+  stats: SchussPlayerStats;
+  /** De mat die deze speler gekozen heeft. */
+  mat: SchussMat;
 };
+
+/** Een medespeler of tegenstander, met hoe het tegen of met hem afliep. */
+export type SchussRival = { player: SchussPlayer; games: number; wins: number };
+
+export type SchussPlayerStats = {
+  /** De huidige reeks: zoveel keer na elkaar gewonnen of verloren. */
+  streak: { won: boolean; length: number } | null;
+  longestWinStreak: number;
+  lowestRating: number;
+  /** De laatste 7 dagen. */
+  week: { games: number; wins: number; delta: number };
+  /** Het potje dat het meest opleverde. */
+  bestGame: { gameId: string; delta: number; at: string } | null;
+  /** Gemiddelde Elo van de tegenstanders, op het moment van spelen. */
+  averageOpponent: number | null;
+  /** Met wie het vaakst samen. */
+  partners: SchussRival[];
+  /** Met wie het best samen (minstens 3 potjes). */
+  bestPartner: SchussRival | null;
+  /** Tegen wie het vaakst verloren. */
+  nemesis: SchussRival | null;
+  /** Tegen wie het vaakst gewonnen. */
+  favouriteVictim: SchussRival | null;
+};
+
+// -----------------------------------------------------------------------------
+// Shop: muntjes en matten
+// -----------------------------------------------------------------------------
+
+/** Hoe een mat eruitziet: de plank, de vliegers met de vakken, en wat erop staat. */
+export type SchussMat = {
+  id: string;
+  name: string;
+  /** De plank. */
+  board: string;
+  /** De vliegers (de vakken 1, 2 en 3). */
+  kite: string;
+  /** De lijnen tussen de vakken en de cijfers. */
+  ink: string;
+  /** Een kringmat: het schild van deze kring staat in het midden. */
+  kring: SchussKring | null;
+};
+
+export type SchussShopItem = SchussMat & { price: number; owned: boolean; equipped: boolean };
+
+export type SchussShop = { coins: number; items: SchussShopItem[] };
+
+/** De vaste matten. Een kringmat (`kring:<id>`) komt erbij voor je eigen kring. */
+export const SCHUSS_MATS: (Omit<SchussMat, 'kring'> & { price: number })[] = [
+  { id: 'klassiek', name: 'Klassiek', board: '#16181A', kite: '#F2C230', ink: '#16181A', price: 0 },
+  { id: 'toog', name: 'Toog', board: '#3A2414', kite: '#E9A23B', ink: '#3A2414', price: 60 },
+  { id: 'biljart', name: 'Biljart', board: '#0F5132', kite: '#F3F6EE', ink: '#0F5132', price: 60 },
+  { id: 'nacht', name: 'Nacht', board: '#0B1B3A', kite: '#8FB8FF', ink: '#0B1B3A', price: 90 },
+  { id: 'kers', name: 'Kers', board: '#5A0D16', kite: '#F7B7C2', ink: '#5A0D16', price: 90 },
+  { id: 'neon', name: 'Neon', board: '#120A24', kite: '#3CF2C0', ink: '#120A24', price: 150 },
+  { id: 'goud', name: 'Goud', board: '#0E0E0E', kite: '#D9B45A', ink: '#0E0E0E', price: 300 },
+];
+
+/** Wat een kringmat kost. */
+export const SCHUSS_KRING_MAT_PRICE = 200;
+export const SCHUSS_DEFAULT_MAT = 'klassiek';
 
 export type SchussPlayerSearch = {
   players: SchussPlayer[];

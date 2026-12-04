@@ -16,6 +16,7 @@ import type {
   SchussPlayerSearch,
   SchussRegisterInput,
   SchussSession,
+  SchussShop,
 } from './contract';
 
 /** De endpoints van de server, één functie per stuk. */
@@ -47,5 +48,8 @@ export const schuss = {
     apiFetch<SchussCreateGameResult>('/potjes', { method: 'POST', body: input }),
   vote: (id: string, approve: boolean) =>
     apiFetch<SchussGame>(`/potjes/${encodeURIComponent(id)}/stem`, { method: 'POST', body: { approve } }),
+  shop: () => apiFetch<SchussShop>('/shop'),
+  buyMat: (matId: string) => apiFetch<SchussShop>('/shop/kopen', { method: 'POST', body: { matId } }),
+  useMat: (matId: string) => apiFetch<SchussShop>('/shop/gebruiken', { method: 'POST', body: { matId } }),
   cancel: (id: string) => apiFetch<SchussGame>(`/potjes/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };

@@ -5,9 +5,18 @@ de andere spelers en een Elo per speler bij te houden, met een ranglijst voor
 iedereen, per kring, en tussen kringen. Met "Wie begint?" (zoals Chwazi) om te
 loten wie mag beginnen of om teams te maken.
 
-- `app/`, `src/`: de app (Expo, TypeScript, draait in Expo Go).
+- `app/`, `src/`: de app (Expo, TypeScript). Draait in Expo Go, als iPhone-app
+  en als website.
 - `server/`: de backend (Node, Hono, Postgres), met eigen accounts en optioneel
-  "Inloggen met VTK".
+  "Inloggen met VTK". Serveert in productie ook de webversie: de API staat onder
+  `/api`, al de rest is de app.
+
+| Wat | Waar |
+|---|---|
+| Op een server zetten (Docker + Caddy) | [DEPLOY.md](DEPLOY.md) |
+| Indienen bij Apple, met alle teksten | [docs/app-store.md](docs/app-store.md) |
+| Instructies voor een AI-agent | [AGENTS.md](AGENTS.md) |
+| Alles lokaal klaarzetten | `./scripts/setup.sh` |
 
 ## Hoe het werkt
 
@@ -25,40 +34,46 @@ loten wie mag beginnen of om teams te maken.
 
 ## Lokaal draaien
 
-### Server
-
-Nodig: Node 22 of nieuwer en Postgres 14 of nieuwer.
-
 ```sh
-cd server
-npm install
-cp .env.example .env    # vul DATABASE_URL in
-npm run dev             # voert de migraties uit en luistert op poort 4000
-npm run seed:demo       # optioneel: 12 demospelers, wachtwoord "schussdemo"
-npm test                # Elo-tests; met DATABASE_URL naar een wegwerpdatabase ook de API-tests
+./scripts/setup.sh       # pakketten, databank (Docker), migraties, demospelers, tests
+cd server && npm run dev # API op http://localhost:4000
+npx expo start           # scan de QR-code met Expo Go, of druk w voor de browser
 ```
 
-### App
+Demospelers: `demo1@schuss.local` tot `demo12@schuss.local`, wachtwoord `schussdemo`.
 
-```sh
-npm install
-npx expo start
-```
-
-Scan de QR-code met Expo Go. Tijdens het ontwikkelen gebruikt de app de server
-op dezelfde computer als Metro, op poort 4000. Een ander adres zet je met
-`EXPO_PUBLIC_API_URL`, of in de app zelf via "Server" onderaan het welkomscherm.
+Tijdens het ontwikkelen gebruikt de app de server op dezelfde computer als
+Metro, op poort 4000. In een gepubliceerde versie is dat `https://schuss.vtk.be`;
+op het web het adres van de pagina zelf. Een ander adres zet je met
+`EXPO_PUBLIC_API_URL`, of in de app via "Server" onderaan het welkomscherm.
 
 ## Inloggen met VTK
 
 Optioneel. De server is daarbij een gewone OIDC-client van vtk.be.
 
-1. Registreer op vtk.be een OAuth-client met als redirect-URI
-   `<PUBLIC_URL>/auth/vtk/callback`.
-2. Vul in `server/.env` `PUBLIC_URL`, `VTK_CLIENT_ID` en `VTK_CLIENT_SECRET` in.
+1. Registreer op vtk.be een applicatie van het type "Server-app (met secret)",
+   met als redirect-URI `<PUBLIC_URL>/api/auth/vtk/callback`
+   (in productie `https://schuss.vtk.be/api/auth/vtk/callback`).
+2. Vul `PUBLIC_URL`, `VTK_CLIENT_ID` en `VTK_CLIENT_SECRET` in (`.env` voor
+   Docker, `server/.env` lokaal).
 
 Zonder die variabelen toont de app de knop niet. Een VTK-login wordt nooit
 automatisch gekoppeld aan een bestaand account met hetzelfde e-mailadres.
+
+## Tegen valsspelen
+
+- Drie van de vier spelers moeten bevestigen.
+- Hoogstens 15 potjes per speler per kalenderdag (open of bevestigd). Dit telt
+  per speler, niet per indiener, zodat vier accounts die om beurt ingeven er
+  niet omheen kunnen.
+- Hoogstens 10 open potjes per indiener.
+
+## Muntjes en matten
+
+Per bevestigd potje: +10 muntjes bij winst, +2 bij verlies. In de shop koop je
+er een andere mat mee, of de mat van je eigen kring met haar schild in het
+midden. De gekozen mat ligt onder het scherm "Potje ingeven" en staat op je
+profiel.
 
 ## Beperkingen
 

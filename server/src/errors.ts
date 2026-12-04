@@ -29,6 +29,10 @@ const STATUS: Partial<Record<SchussErrorCode, number>> = {
   [SCHUSS_ERROR.profileRequired]: 409,
   [SCHUSS_ERROR.gameClosed]: 409,
   [SCHUSS_ERROR.tooManyOpen]: 429,
+  [SCHUSS_ERROR.tooManyToday]: 429,
+  [SCHUSS_ERROR.unknownItem]: 404,
+  [SCHUSS_ERROR.notEnoughCoins]: 409,
+  [SCHUSS_ERROR.notOwned]: 409,
   [SCHUSS_ERROR.rateLimited]: 429,
   [SCHUSS_ERROR.vtkUnavailable]: 503,
 };
@@ -54,6 +58,10 @@ const MESSAGES: Partial<Record<SchussErrorCode, string>> = {
   [SCHUSS_ERROR.tooManyOpen]: 'Je hebt al te veel potjes die op bevestiging wachten.',
   [SCHUSS_ERROR.unknownKring]: 'Die kring bestaat niet.',
   [SCHUSS_ERROR.invalidKringName]: 'Een kringnaam is 2 tot 40 tekens.',
+  [SCHUSS_ERROR.tooManyToday]: 'Vandaag al 15 potjes gespeeld. Morgen mag er weer.',
+  [SCHUSS_ERROR.unknownItem]: 'Die mat bestaat niet.',
+  [SCHUSS_ERROR.notEnoughCoins]: 'Niet genoeg muntjes. Win nog wat potjes.',
+  [SCHUSS_ERROR.notOwned]: 'Die mat heb je nog niet gekocht.',
 };
 
 /** Een fout met de status die bij haar code hoort. */

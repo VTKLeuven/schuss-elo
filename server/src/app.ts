@@ -20,9 +20,14 @@ import {
   searchPlayers,
   setKring,
   setName,
+  buyMat,
+  shop,
+  useMat,
   voteGame,
 } from './service.js';
 import { callback, exchange, startUrl, vtkEnabled } from './vtk.js';
+import { mountPages } from './pages.js';
+import { mountWeb } from './web.js';
 
 /**
  * De HTTP-routes. Dun: valideren, wie er belt bepalen, en de functie uit
@@ -42,6 +47,7 @@ const schemas = {
   exchange: z.object({ code: z.string().max(200), verifier: z.string().min(43).max(128) }).strict(),
   profile: z.object({ kringId: id.nullable().optional(), name: name.optional() }).strict(),
   kring: z.object({ name: z.string().max(80) }).strict(),
+  mat: z.object({ matId: z.string().min(1).max(80) }).strict(),
   game: z
     .object({
       team1: z.tuple([id, id]),
@@ -66,16 +72,24 @@ async function body<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
 }
 
 function clientIp(c: Context): string {
-  return c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || c.req.header('x-real-ip') || 'local';
+  // Achter Caddy: de laatste waarde is wat Caddy zelf toevoegde. De eerste kan de bezoeker verzinnen.
+  const forwarded = c.req.header('x-forwarded-for')?.split(',').map((v) => v.trim()).filter(Boolean);
+  return forwarded?.at(-1) || c.req.header('x-real-ip') || 'local';
 }
 
-export function createApp() {
+/**
+ * De API staat onder `/api`. Al de rest is de webversie van de app (uit
+ * `WEB_DIR`, zie `web.ts`), zodat schuss.vtk.be in de browser werkt zonder de
+ * echte app.
+ */
+export function createApp(options: { webDir?: string } = {}) {
+  const root = new Hono<Env>();
   const app = new Hono<Env>();
 
   // Geen cookies, enkel een Bearer-token: CORS openzetten is dus veilig, en nodig voor de webversie.
-  app.use('*', cors({ origin: '*', allowHeaders: ['Authorization', 'Content-Type'], allowMethods: ['GET', 'POST', 'PUT', 'DELETE'] }));
+  root.use('/api/*', cors({ origin: '*', allowHeaders: ['Authorization', 'Content-Type'], allowMethods: ['GET', 'POST', 'PUT', 'DELETE'] }));
 
-  app.onError((error, c) => {
+  root.onError((error, c) => {
     if (error instanceof HttpError) return c.json({ error: error.code, message: error.message }, error.status as 400);
     if (error instanceof ZodError) {
       const first = error.issues[0];
@@ -85,7 +99,7 @@ export function createApp() {
     return c.json({ error: SCHUSS_ERROR.serverError, message: 'Er ging iets mis. Probeer het straks opnieuw.' }, 500);
   });
 
-  app.notFound((c) => c.json({ error: SCHUSS_ERROR.notFound, message: 'Niet gevonden.' }, 404));
+  root.notFound((c) => c.json({ error: SCHUSS_ERROR.notFound, message: 'Niet gevonden.' }, 404));
 
   app.get('/health', (c) => c.json({ ok: true }));
 
@@ -193,6 +207,22 @@ export function createApp() {
     return c.json(await voteGame(c.get('userId'), c.req.param('id'), approve));
   });
 
+  authed.get('/shop', async (c) => c.json(await shop(c.get('userId'))));
+
+  authed.post('/shop/kopen', async (c) => {
+    const { matId } = await body(c, schemas.mat);
+    return c.json(await buyMat(c.get('userId'), matId));
+  });
+
+  authed.post('/shop/gebruiken', async (c) => {
+    const { matId } = await body(c, schemas.mat);
+    return c.json(await useMat(c.get('userId'), matId));
+  });
+
   app.route('/', authed);
-  return app;
+
+  root.route('/api', app);
+  mountPages(root);
+  if (options.webDir) mountWeb(root, options.webDir);
+  return root;
 }

@@ -6,7 +6,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View, type GestureRespon
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Cap } from '../src/components/Cap';
-import { MatLines } from '../src/components/MatLines';
+import { MatBackdrop } from '../src/components/SchussMat';
 import { C, F, S } from '../src/theme';
 
 /**
@@ -144,7 +144,7 @@ export default function WhoStartsScreen() {
       onTouchEnd={sync}
       onTouchCancel={sync}
     >
-      <MatLines />
+      <MatBackdrop />
 
       <View style={[styles.head, { paddingTop: insets.top + S.sm }]}>
         <Pressable accessibilityLabel="Sluiten" hitSlop={12} onPress={() => router.back()} style={styles.close}>

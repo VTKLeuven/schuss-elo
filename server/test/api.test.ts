@@ -89,7 +89,7 @@ function run() {
 
   function client(token?: string): Call {
     return async (path, method = 'GET', body) => {
-      const res = await (await boot()).request(path, {
+      const res = await (await boot()).request(path.startsWith('/api/') ? path : `/api${path}`, {
         method,
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -109,7 +109,7 @@ function run() {
   async function newPlayer(n: number, kringId: string | null = 'kring_vtk') {
     const anon = client();
     const r = await anon('/auth/register', 'POST', {
-      name: `Speler ${n} ${run}`,
+      name: `Speler-${n} ${run}`,
       email: `speler${n}-${run}@test.local`,
       password: 'een-goed-wachtwoord',
     });
@@ -246,7 +246,7 @@ function run() {
     assert.equal((await p1.call('/kringen', 'POST', { name: `BABYLON ${run}` })).body.id, added.body.id);
     assert.equal((await p1.call('/kringen', 'POST', { name: 'x' })).status, 400);
 
-    const found = await p1.call(`/spelers?q=${encodeURIComponent(`Speler 5 ${run}`)}`);
+    const found = await p1.call(`/spelers?q=${encodeURIComponent(`Speler-5 ${run}`)}`);
     assert.deepEqual(found.body.players.map((p: { userId: string }) => p.userId), [p5.id]);
     const recent = await p1.call('/spelers');
     assert.ok(recent.body.players.some((p: { userId: string }) => p.userId === players[1].id));
@@ -274,7 +274,7 @@ function run() {
     const authorize = new URL(start.headers.get('location')!);
     const code = `code-${randomBytes(6).toString('hex')}`;
     issued.set(code, { challenge: authorize.searchParams.get('code_challenge')!, sub: nextSub });
-    const cb = await client()(`/auth/vtk/callback?code=${code}&state=${authorize.searchParams.get('state')}`);
+    const cb = await client()(`/api/auth/vtk/callback?code=${code}&state=${authorize.searchParams.get('state')}`);
     const back = new URL(cb.headers.get('location')!);
     return { start, authorize, back, verifier };
   }
@@ -282,7 +282,7 @@ function run() {
   test('inloggen met VTK, met de binding aan de app', async () => {
     const sub = `vtk-${run}`;
     const flow = await vtkLogin('exp://192.168.1.20:8081/--/auth', sub);
-    assert.equal(flow.authorize!.searchParams.get('redirect_uri'), 'http://schuss.test/auth/vtk/callback');
+    assert.equal(flow.authorize!.searchParams.get('redirect_uri'), 'http://schuss.test/api/auth/vtk/callback');
     assert.equal(flow.back!.protocol, 'exp:');
     const code = flow.back!.searchParams.get('code')!;
     assert.ok(code);
@@ -309,6 +309,91 @@ function run() {
       const { start } = await vtkLogin(evil, `vtk-evil-${run}`);
       assert.equal(start.status, 400, evil);
     }
+  });
+
+  test('muntjes, de shop en de kringmat', async () => {
+    const [p1, p2] = players;
+    const before = (await p1.call('/shop')).body;
+    assert.equal(before.coins, 10, 'één gewonnen potje');
+    assert.equal((await p2.call('/shop')).body.coins, 10);
+    assert.equal((await players[2].call('/shop')).body.coins, 2, 'verloren: troostprijs');
+    const klassiek = before.items.find((i: any) => i.id === 'klassiek');
+    assert.ok(klassiek.owned && klassiek.equipped);
+    const kringMat = before.items.find((i: any) => i.id === 'kring:kring_vtk');
+    assert.ok(kringMat && !kringMat.owned && kringMat.kring.slug === 'vtk');
+
+    assert.equal((await p1.call('/shop/kopen', 'POST', { matId: 'goud' })).body.error, 'SCHUSS_NOT_ENOUGH_COINS');
+    assert.equal((await p1.call('/shop/gebruiken', 'POST', { matId: 'toog' })).body.error, 'SCHUSS_NOT_OWNED');
+    assert.equal((await p1.call('/shop/kopen', 'POST', { matId: 'kring:kring_medica' })).status, 404, 'enkel je eigen kring');
+
+    const { sql } = await import('../src/db.js');
+    await sql`UPDATE users SET coins = 300 WHERE id = ${p1.id}`;
+    const bought = (await p1.call('/shop/kopen', 'POST', { matId: 'kring:kring_vtk' })).body;
+    assert.equal(bought.coins, 100);
+    assert.ok(bought.items.find((i: any) => i.id === 'kring:kring_vtk').equipped);
+    // Nog eens "kopen" kost niets meer.
+    assert.equal((await p1.call('/shop/kopen', 'POST', { matId: 'kring:kring_vtk' })).body.coins, 100);
+    assert.equal((await p1.call('/shop/gebruiken', 'POST', { matId: 'klassiek' })).status, 200);
+    await p1.call('/shop/gebruiken', 'POST', { matId: 'kring:kring_vtk' });
+
+    // Anderen zien je mat op je profiel, en je kring heeft twee kleuren.
+    const seen = (await p2.call(`/spelers/${p1.id}`)).body;
+    assert.equal(seen.mat.id, 'kring:kring_vtk');
+    assert.equal(seen.player.kring.color2, '#2E3091');
+    assert.equal((await p1.call('/home')).body.me.profile.coins, 100);
+  });
+
+  test('statistieken', async () => {
+    const [p1, p2, p3] = players;
+    const stats = (await p3.call(`/spelers/${p1.id}`)).body.stats;
+    assert.deepEqual(stats.streak, { won: true, length: 1 });
+    assert.equal(stats.longestWinStreak, 1);
+    assert.equal(stats.week.games, 1);
+    assert.equal(stats.week.delta, 20);
+    assert.equal(stats.bestGame.delta, 20);
+    assert.equal(stats.averageOpponent, 1000);
+    assert.equal(stats.partners[0].player.userId, p2.id);
+    assert.equal(stats.bestPartner, null, 'minstens 3 potjes samen');
+  });
+
+  test('hoogstens 15 potjes per speler per dag', async () => {
+    const [a, b, c, d] = await Promise.all([91, 92, 93, 94].map((n) => newPlayer(n)));
+    const { sql } = await import('../src/db.js');
+    // Vijftien potjes vandaag voor speler d, al bevestigd.
+    for (let i = 0; i < 15; i++) {
+      const id = `limiet-${run}-${i}`;
+      await sql`INSERT INTO games (id, status, winner_team, created_by, played_at, expires_at)
+        VALUES (${id}, 'verified', 1, ${d.id}, now(), now() + interval '7 days')`;
+      await sql`INSERT INTO game_players (game_id, user_id, team) VALUES (${id}, ${d.id}, 1)`;
+    }
+    const blocked = await a.call('/potjes', 'POST', { team1: [a.id, b.id], team2: [c.id, d.id], winnerTeam: 1 });
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.body.error, 'SCHUSS_TOO_MANY_TODAY');
+    assert.match(blocked.body.message, /Speler-94/);
+    const other = await newPlayer(95);
+    const fine = await a.call('/potjes', 'POST', { team1: [a.id, b.id], team2: [c.id, other.id], winnerTeam: 1 });
+    assert.equal(fine.status, 200);
+  });
+
+  test('de webversie en de API naast elkaar', async () => {
+    const { mkdtempSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const dir = mkdtempSync(join(tmpdir(), 'schuss-web-'));
+    writeFileSync(join(dir, 'index.html'), '<html><head><meta name="viewport" content="x"></head><body>app</body></html>');
+    writeFileSync(join(dir, 'logo.txt'), 'logo');
+    const { createApp } = await import('../src/app.js');
+    const web = createApp({ webDir: dir });
+    const page = await web.request('/ranglijst');
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.match(html, /apple-mobile-web-app-capable/);
+    assert.match(html, /maximum-scale=1/);
+    assert.equal(await (await web.request('/logo.txt')).text(), 'logo');
+    assert.equal((await web.request('/manifest.webmanifest')).status, 200);
+    const api = await web.request('/api/ranglijst');
+    assert.equal(api.status, 401, 'de API blijft de API');
+    assert.equal((await web.request('/api/health')).status, 200);
   });
 
   test('account verwijderen', async () => {

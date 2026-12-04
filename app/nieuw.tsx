@@ -2,25 +2,15 @@ import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Search, X } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Alert } from '../src/dialog';
 import { errorMessage } from '../src/api/client';
 import type { SchussPlayer } from '../src/api/contract';
 import { schuss } from '../src/api/schuss';
 import { Cap } from '../src/components/Cap';
+import { DEFAULT_MAT, SchussMat } from '../src/components/SchussMat';
 import { Button } from '../src/components/ui';
 import { firstName } from '../src/format';
 import { useSession } from '../src/state/session';
@@ -47,6 +37,7 @@ export default function NewGameScreen() {
   const insets = useSafeAreaInsets();
   const { rematch } = useLocalSearchParams<{ rematch?: string }>();
   const { home, refresh, showToast } = useSession();
+  const mat = home?.me.profile?.mat ?? DEFAULT_MAT;
 
   const me: SchussPlayer | null = home?.me.profile
     ? {
@@ -134,7 +125,10 @@ export default function NewGameScreen() {
         </Pressable>
       </View>
 
+      <Text style={styles.hint}>{hint}</Text>
+
       <View style={styles.mat}>
+        <SchussMat mat={mat} style={StyleSheet.absoluteFill} radius={20} />
         <MatHalf
           team={2}
           label="Zij"
@@ -144,9 +138,6 @@ export default function NewGameScreen() {
           onPickWinner={() => pickWinner(2)}
           onPickSlot={(i) => setPicking(2 + i)}
         />
-        <View style={styles.middle} pointerEvents="none">
-          <Text style={styles.hint}>{hint}</Text>
-        </View>
         <MatHalf
           team={1}
           label="Wij"
@@ -199,8 +190,6 @@ function MatHalf({
   onPickSlot: (index: 0 | 1) => void;
 }) {
   const top = team === 2;
-  // De vakken lopen naar de rand toe op: 1, 2, 3, met het resetvak tussen de drankjes.
-  const zones = [1, 2, 3];
 
   const slot = (i: 0 | 1) => {
     const p = players[i];
@@ -215,7 +204,7 @@ function MatHalf({
         hitSlop={8}
       >
         {p ? (
-          <Cap size={58} color={p.kring?.color} initials={p.initials} ring={won ? 'lager' : null} />
+          <Cap size={58} color={p.kring?.color} color2={p.kring?.color2} initials={p.initials} ring={won ? 'lager' : null} />
         ) : (
           <Cap size={58} empty />
         )}
@@ -232,25 +221,14 @@ function MatHalf({
       accessibilityLabel={`${label} wonnen`}
       accessibilityState={{ selected: won }}
       onPress={onPickWinner}
-      style={[styles.half, won && styles.halfWon, lost && styles.halfLost, top ? styles.halfTop : styles.halfBottom]}
+      style={[styles.half, top ? styles.halfTop : styles.halfBottom, won && styles.halfWon, lost && styles.halfLost]}
     >
-      <View style={[styles.zones, top ? { top: 0 } : { bottom: 0, flexDirection: 'column-reverse' }]} pointerEvents="none">
-        {[...zones].reverse().map((z) => (
-          <View key={z} style={[styles.zone, top ? styles.zoneLineBottom : styles.zoneLineTop]}>
-            {z < 3 ? (
-              <Text style={[styles.zoneNumber, won && { color: 'rgba(20,33,27,0.18)' }]}>{z}</Text>
-            ) : null}
-          </View>
-        ))}
-      </View>
-      <View style={[styles.reset, top ? { top: 14 } : { bottom: 14 }]} pointerEvents="none" />
-
       <View style={[styles.slots, top ? { top: 10 } : { bottom: 10 }]}>
         {slot(0)}
         {slot(1)}
       </View>
 
-      <View style={[styles.labelWrap, top ? { bottom: 14 } : { top: 14 }]} pointerEvents="none">
+      <View style={[styles.labelWrap, top ? { bottom: 12 } : { top: 12 }]} pointerEvents="none">
         <Text style={[styles.teamLabel, won && styles.teamLabelWon]}>{won ? `${label} wonnen` : label}</Text>
       </View>
     </Pressable>
@@ -348,7 +326,7 @@ function PlayerPicker({
                   }}
                   style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.foam }]}
                 >
-                  <Cap size={40} color={item.kring?.color} initials={item.initials} />
+                  <Cap size={40} color={item.kring?.color} color2={item.kring?.color2} initials={item.initials} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.rowName}>{item.name}</Text>
                     <Text style={styles.rowMeta}>{item.kring?.name ?? 'Geen kring'}</Text>
@@ -376,34 +354,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mat: {
-    flex: 1,
-    backgroundColor: C.glass,
-    borderRadius: 22,
-    borderWidth: 2,
-    borderColor: C.glassLine,
-    overflow: 'hidden',
-  },
-  half: { flex: 1, position: 'relative' },
-  halfTop: { borderBottomWidth: 0 },
-  halfBottom: {},
-  halfWon: { backgroundColor: C.lager },
-  halfLost: { opacity: 0.55 },
-  zones: { position: 'absolute', left: 0, right: 0, height: '78%' },
-  zone: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  zoneLineBottom: { borderBottomWidth: 1.5, borderColor: 'rgba(255,255,255,0.1)' },
-  zoneLineTop: { borderTopWidth: 1.5, borderColor: 'rgba(255,255,255,0.1)' },
-  zoneNumber: { fontFamily: F.display, fontSize: 30, color: 'rgba(255,255,255,0.13)' },
-  reset: {
-    position: 'absolute',
-    alignSelf: 'center',
-    width: 64,
-    height: 40,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(255,255,255,0.18)',
-    borderRadius: 6,
-  },
+  mat: { flex: 1, borderRadius: 20, overflow: 'hidden' },
+  half: { flex: 1, position: 'relative', borderWidth: 3, borderColor: 'transparent' },
+  halfTop: { borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  halfBottom: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
+  halfWon: { borderColor: C.lager, backgroundColor: 'rgba(242,183,5,0.12)' },
+  halfLost: { backgroundColor: 'rgba(0,0,0,0.5)' },
   slots: {
     position: 'absolute',
     left: 14,
@@ -413,19 +369,20 @@ const styles = StyleSheet.create({
   },
   slot: { alignItems: 'center', width: 84, gap: 4 },
   slotName: { fontFamily: F.displayBold, fontSize: 16, color: '#fff' },
-  labelWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  teamLabel: { fontFamily: F.display, fontSize: 34, color: 'rgba(255,255,255,0.9)' },
-  teamLabelWon: { color: C.ink },
-  middle: {
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderTopWidth: 2,
-    borderBottomWidth: 2,
-    borderColor: C.glassLine,
-    backgroundColor: C.glassDeep,
+  // Links, naast de punt van de vlieger, zodat het midden vrij blijft voor het schild.
+  labelWrap: { position: 'absolute', left: 10 },
+  teamLabel: {
+    fontFamily: F.display,
+    fontSize: 22,
+    color: '#fff',
+    backgroundColor: 'rgba(10,20,15,0.72)',
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: 10,
+    overflow: 'hidden',
   },
-  hint: { fontFamily: F.bodyMedium, fontSize: 14, color: 'rgba(255,255,255,0.8)' },
+  teamLabelWon: { color: C.ink, backgroundColor: C.lager },
+  hint: { fontFamily: F.bodyMedium, fontSize: 14, color: 'rgba(255,255,255,0.75)', marginBottom: S.sm },
   scrim: { flex: 1, backgroundColor: 'rgba(5,20,14,0.5)' },
   sheet: {
     backgroundColor: C.paper,

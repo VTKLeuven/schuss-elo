@@ -2,9 +2,10 @@ import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Check, ChevronLeft, Clock3, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Alert } from '../../src/dialog';
 import { errorMessage } from '../../src/api/client';
 import type { SchussGame, SchussGamePlayer } from '../../src/api/contract';
 import { schuss } from '../../src/api/schuss';
@@ -154,7 +155,7 @@ function Team({ game, team }: { game: SchussGame; team: 1 | 2 }) {
       <View style={styles.teamPlayers}>
         {players.map((p) => (
           <Pressable key={p.userId} style={styles.player} onPress={() => router.push(`/speler/${p.userId}`)}>
-            <Cap size={64} color={p.kring?.color} initials={p.initials} ring={won ? 'lager' : null} />
+            <Cap size={64} color={p.kring?.color} color2={p.kring?.color2} initials={p.initials} ring={won ? 'lager' : null} />
             <Text style={[styles.playerName, won && { color: C.ink }]} numberOfLines={1}>
               {firstName(p.name)}
             </Text>

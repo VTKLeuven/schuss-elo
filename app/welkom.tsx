@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Alert } from '../src/dialog';
 import { baseUrl, errorMessage } from '../src/api/client';
 import { schuss } from '../src/api/schuss';
 import { Cap } from '../src/components/Cap';
-import { MatLines } from '../src/components/MatLines';
+import { MatBackdrop } from '../src/components/SchussMat';
 import { Button } from '../src/components/ui';
 import { useSession } from '../src/state/session';
 import { C, F, S } from '../src/theme';
@@ -49,12 +50,12 @@ export default function WelcomeScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + S.xxl, paddingBottom: insets.bottom + S.lg }]}>
-      <MatLines />
+      <MatBackdrop />
       <View style={styles.caps}>
-        <Cap size={74} color="#FFD23F" initials="VT" style={{ transform: [{ rotate: '-12deg' }] }} />
-        <Cap size={58} color="#D7263D" initials="ME" style={{ marginTop: 40, marginLeft: -6 }} />
-        <Cap size={66} color="#1B998B" initials="EK" style={{ marginTop: -8, marginLeft: 10, transform: [{ rotate: '18deg' }] }} />
-        <Cap size={52} color="#2E86DE" initials="WI" style={{ marginTop: 52, marginLeft: -4 }} />
+        <Cap size={74} color="#FEF200" color2="#2E3091" initials="VT" style={{ transform: [{ rotate: '-12deg' }] }} />
+        <Cap size={58} color="#94325B" color2="#253D6B" initials="ME" style={{ marginTop: 40, marginLeft: -6 }} />
+        <Cap size={66} color="#FEEE00" color2="#23A638" initials="EK" style={{ marginTop: -8, marginLeft: 10, transform: [{ rotate: '18deg' }] }} />
+        <Cap size={52} color="#0059FE" color2="#FEE700" initials="WI" style={{ marginTop: 52, marginLeft: -4 }} />
       </View>
       <View style={{ flex: 1 }} />
       <Text style={styles.title}>Schuss</Text>

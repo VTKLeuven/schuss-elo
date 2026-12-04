@@ -7,8 +7,9 @@ import { C, F, NO_KRING_COLOR, onColor, shade } from '../theme';
 /**
  * Een kroonkurk: zo ziet een speler eruit in deze app.
  *
- * Eenentwintig tanden, zoals een echte. De rand is de kringkleur een tint
- * donkerder, het vlakke midden de kringkleur zelf, en de initialen staan erop
+ * Eenentwintig tanden, zoals een echte. Een kring heeft twee kleuren: de
+ * geplooide rand is de tweede, het vlakke midden de eerste, met een dun
+ * randje van de tweede eromheen. De initialen staan erop
  * zoals een merknaam op een dop. Getekend als SVG met een gewone `Text`
  * erbovenop, omdat een geladen lettertype in `react-native-svg` niet op elk
  * platform betrouwbaar doorkomt.
@@ -52,6 +53,8 @@ function cachedPath(size: number) {
 type Props = {
   size?: number;
   color?: string | null;
+  /** De tweede kringkleur, voor de rand. Zonder: de eerste, een tint donkerder. */
+  color2?: string | null;
   initials?: string;
   /** Een ring eromheen: goud voor de winnaar of de gekozene, rood voor nee. */
   ring?: 'lager' | 'cap' | 'win' | null;
@@ -60,8 +63,9 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-export const Cap = memo(function Cap({ size = 44, color, initials, ring = null, empty = false, style }: Props) {
+export const Cap = memo(function Cap({ size = 44, color, color2, initials, ring = null, empty = false, style }: Props) {
   const fill = color ?? NO_KRING_COLOR;
+  const rim = color2 && color ? color2 : shade(fill, 0.28);
   const ringColor = ring === 'lager' ? C.lager : ring === 'cap' ? C.cap : ring === 'win' ? C.win : null;
   const pad = ringColor ? Math.max(3, size * 0.08) : 0;
   const total = size + pad * 2;
@@ -93,15 +97,16 @@ export const Cap = memo(function Cap({ size = 44, color, initials, ring = null, 
       <View style={{ position: 'absolute', left: pad, top: pad, width: size, height: size }}>
         <Svg width={size} height={size + 2}>
           <Path d={cachedPath(size)} fill="rgba(10,30,20,0.22)" transform="translate(0, 1.5)" />
-          <Path d={cachedPath(size)} fill={shade(fill, 0.28)} />
+          <Path d={cachedPath(size)} fill={rim} />
+          <Path d={cachedPath(size)} fill="none" stroke={shade(rim, 0.25)} strokeWidth={Math.max(0.75, size * 0.015)} />
           <Circle cx={size / 2} cy={size / 2} r={size * 0.385} fill={fill} />
           <Circle
             cx={size / 2}
             cy={size / 2}
             r={size * 0.385}
             fill="none"
-            stroke={shade(fill, 0.12)}
-            strokeWidth={Math.max(1, size * 0.03)}
+            stroke={color2 && color ? shade(color2, 0.15) : shade(fill, 0.12)}
+            strokeWidth={Math.max(1.2, size * 0.045)}
           />
           <Ellipse
             cx={size * 0.38}

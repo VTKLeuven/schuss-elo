@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
 import { prefs, secrets } from '../storage';
 import type { SchussErrorBody, SchussErrorCode } from './contract';
@@ -14,17 +15,24 @@ import type { SchussErrorBody, SchussErrorCode } from './contract';
 const BASE_URL_KEY = 'base-url';
 const TOKEN_KEY = 'session-token';
 
+/** Waar de echte server staat. */
+export const PRODUCTION_URL = 'https://schuss.vtk.be';
+
 /**
- * Waar de server staat. `EXPO_PUBLIC_API_URL` wint; anders, tijdens het
- * ontwikkelen in Expo Go, dezelfde computer als Metro op poort 4000: de
- * telefoon kent dat adres al, want ze laadt de app er ook van.
+ * Waar de server staat:
+ * - `EXPO_PUBLIC_API_URL`, als die gezet is;
+ * - op het web: het adres van de pagina zelf (schuss.vtk.be serveert app en API samen);
+ * - tijdens het ontwikkelen in Expo Go: dezelfde computer als Metro, op poort 4000;
+ * - anders (de App Store-app, een EAS update): schuss.vtk.be.
  */
 function defaultUrl(): string {
   const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
   if (fromEnv) return fromEnv;
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && !__DEV__) return window.location.origin;
   // Enkel tijdens het ontwikkelen: in een gepubliceerde update wijst hostUri niet naar je computer.
   const host = __DEV__ ? Constants.expoConfig?.hostUri?.split(':')[0] : undefined;
-  return host ? `http://${host}:4000` : 'http://localhost:4000';
+  if (host) return `http://${host}:4000`;
+  return __DEV__ ? 'http://localhost:4000' : PRODUCTION_URL;
 }
 
 const DEFAULT_BASE_URL = defaultUrl();
@@ -108,7 +116,7 @@ export async function apiFetch<T>(path: string, options: Options = {}): Promise<
 
   let response: Response;
   try {
-    response = await fetch(`${baseUrl()}${path}`, {
+    response = await fetch(`${baseUrl()}/api${path}`, {
       method: options.method ?? 'GET',
       headers: {
         Accept: 'application/json',

@@ -14,7 +14,7 @@ import { fail } from './errors.js';
  * 1. De app maakt een geheim (`verifier`) en opent in de browser
  *    `/auth/vtk/start?return=<app-url>&challenge=<sha256(verifier)>`.
  * 2. Deze server stuurt door naar vtk.be (`/oauth2/authorize`, met PKCE).
- * 3. vtk.be stuurt terug naar `/auth/vtk/callback`. Hier wisselen we de code in,
+ * 3. vtk.be stuurt terug naar `/api/auth/vtk/callback`. Hier wisselen we de code in,
  *    lezen we wie het is, en maken of vinden we de speler.
  * 4. Daarna sturen we door naar de app-URL met een eenmalige `code` (twee
  *    minuten geldig), en de app ruilt die met haar geheim in voor een sessie
@@ -22,7 +22,7 @@ import { fail } from './errors.js';
  *
  * Waarom niet rechtstreeks vanuit de app: dan moet elke redirect-URI van de app
  * bij vtk.be geregistreerd staan, en in Expo Go verandert die met elk netwerk.
- * Zo is er één vaste: `<PUBLIC_URL>/auth/vtk/callback`.
+ * Zo is er één vaste: `<PUBLIC_URL>/api/auth/vtk/callback`.
  *
  * Waarom het geheim in stap 1: `return` komt van wie de link opent. Zonder
  * binding kan iemand een link maken die de code naar zijn eigen adres stuurt, en
@@ -51,7 +51,9 @@ const RETURN_SCHEMES = ['schuss:', 'exp:', 'exps:'];
 
 export function isAllowedReturnUrl(value: string): boolean {
   try {
-    return RETURN_SCHEMES.includes(new URL(value).protocol);
+    const url = new URL(value);
+    // De app (schuss://, of exp:// in Expo Go), of de webversie op dit eigen adres.
+    return RETURN_SCHEMES.includes(url.protocol) || url.origin === new URL(PUBLIC_URL).origin;
   } catch {
     return false;
   }
@@ -97,7 +99,7 @@ export async function startUrl(returnUrl: string, appChallenge: string): Promise
   return withParams(authorization_endpoint, {
     response_type: 'code',
     client_id: CLIENT_ID,
-    redirect_uri: `${PUBLIC_URL}/auth/vtk/callback`,
+    redirect_uri: `${PUBLIC_URL}/api/auth/vtk/callback`,
     scope: 'openid profile email',
     state,
     code_challenge: base64url(createHash('sha256').update(verifier).digest()),
@@ -126,7 +128,7 @@ export async function callback(params: { code?: string; state?: string; error?: 
       body: new URLSearchParams({
         grant_type: 'authorization_code',
         code: params.code,
-        redirect_uri: `${PUBLIC_URL}/auth/vtk/callback`,
+        redirect_uri: `${PUBLIC_URL}/api/auth/vtk/callback`,
         client_id: CLIENT_ID,
         client_secret: CLIENT_SECRET,
         code_verifier: row.verifier,

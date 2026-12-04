@@ -2,14 +2,16 @@ import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Hand, RotateCcw } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Alert } from '../../src/dialog';
 import { errorMessage } from '../../src/api/client';
 import { schuss } from '../../src/api/schuss';
 import { Cap } from '../../src/components/Cap';
+import { KringShield } from '../../src/components/KringShield';
 import { GameCard } from '../../src/components/GameCard';
-import { MatLines } from '../../src/components/MatLines';
+import { MatBackdrop } from '../../src/components/SchussMat';
 import { Body, Button, Heading, Small } from '../../src/components/ui';
 import { firstName, signed } from '../../src/format';
 import { useSession } from '../../src/state/session';
@@ -82,18 +84,19 @@ export default function HomeScreen() {
       }
     >
       <View style={[styles.hero, { paddingTop: insets.top + S.md }]}>
-        <MatLines />
+        <MatBackdrop />
         <View style={styles.heroTop}>
           <Text style={styles.wordmark}>Schuss</Text>
           {profile.kring ? (
-            <View style={[styles.kringChip, { backgroundColor: profile.kring.color }]}>
+            <View style={styles.kringChip}>
+              <KringShield kring={profile.kring} size={18} />
               <Text style={styles.kringChipText}>{profile.kring.name}</Text>
             </View>
           ) : null}
         </View>
 
         <Pressable style={styles.me} onPress={() => router.push(`/speler/${me.userId}`)}>
-          <Cap size={68} color={profile.kring?.color} initials={me.initials} />
+          <Cap size={68} color={profile.kring?.color} color2={profile.kring?.color2} initials={me.initials} />
           <View style={{ flex: 1 }}>
             <Text style={styles.rating} allowFontScaling={false}>
               {profile.rating}
@@ -141,7 +144,7 @@ export default function HomeScreen() {
             <View style={styles.rematchCaps}>
               {[...rematch.team1, ...rematch.team2].map((p, i) => (
                 <View key={p.userId} style={{ marginLeft: i === 0 ? 0 : i === 2 ? 10 : -12 }}>
-                  <Cap size={38} color={p.kring?.color} initials={p.initials} />
+                  <Cap size={38} color={p.kring?.color} color2={p.kring?.color2} initials={p.initials} />
                 </View>
               ))}
             </View>
@@ -199,7 +202,16 @@ const styles = StyleSheet.create({
   },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   wordmark: { fontFamily: F.display, fontSize: 26, color: C.lager, letterSpacing: 0.5 },
-  kringChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  kringChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingLeft: 6,
+    paddingRight: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+  },
   kringChipText: { fontFamily: F.displayBold, fontSize: 14, color: C.ink },
   me: { flexDirection: 'row', alignItems: 'center', gap: S.lg, marginTop: S.xl },
   rating: { fontFamily: F.display, fontSize: 76, lineHeight: 78, color: '#fff', letterSpacing: -1 },

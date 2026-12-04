@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Alert } from '../../src/dialog';
 import { schuss } from '../../src/api/schuss';
 import { PlayerView } from '../../src/components/PlayerView';
 import { Button, ErrorNote, Loading, Small } from '../../src/components/ui';
@@ -52,7 +53,18 @@ export default function MeScreen() {
     );
 
   return (
-    <PlayerView profile={profile.data} refreshing={profile.refreshing} onRefresh={profile.reload}>
+    <PlayerView
+      profile={profile.data}
+      refreshing={profile.refreshing}
+      onRefresh={profile.reload}
+      matAction={
+        <Button
+          kind="glass"
+          label={`Naar de shop, ${home?.me.profile?.coins ?? 0} muntjes`}
+          onPress={() => router.push('/shop')}
+        />
+      }
+    >
       <View style={styles.settings}>
         <Button kind="ghost" label="Kring wijzigen" onPress={() => router.push('/kring')} />
         <Button kind="ghost" label="Uitloggen" onPress={confirmSignOut} />

@@ -47,7 +47,7 @@ export async function loginWithVtk(): Promise<SchussSession | null> {
     }),
   );
   const returnUrl = Linking.createURL('auth');
-  const start = `${baseUrl()}/auth/vtk/start?return=${encodeURIComponent(returnUrl)}&challenge=${challenge}`;
+  const start = `${baseUrl()}/api/auth/vtk/start?return=${encodeURIComponent(returnUrl)}&challenge=${challenge}`;
 
   const result = await WebBrowser.openAuthSessionAsync(start, returnUrl);
   if (result.type !== 'success') return null;

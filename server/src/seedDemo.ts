@@ -113,7 +113,7 @@ async function main() {
   for (const [id, s] of state) {
     await sql`
       UPDATE users SET rating = ${s.rating}, peak_rating = ${s.peak}, games = ${s.games}, wins = ${s.wins},
-        last_played_at = now()
+        coins = ${s.wins * 10 + (s.games - s.wins) * 2}, last_played_at = now()
       WHERE id = ${id}`;
   }
   console.log("Demo klaar: demo1@schuss.local tot demo12@schuss.local, wachtwoord 'schussdemo'.");

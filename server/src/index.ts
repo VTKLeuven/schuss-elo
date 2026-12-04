@@ -9,7 +9,7 @@ import { vtkEnabled } from './vtk.js';
 const port = Number(process.env.PORT ?? 4000);
 
 await migrate();
-const server = serve({ fetch: createApp().fetch, port, hostname: '0.0.0.0' }, (info) => {
+const server = serve({ fetch: createApp({ webDir: process.env.WEB_DIR }).fetch, port, hostname: '0.0.0.0' }, (info) => {
   console.log(`Schuss-server op poort ${info.port}${vtkEnabled ? ', met Inloggen met VTK' : ''}`);
 });
 

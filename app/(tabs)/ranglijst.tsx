@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { SchussKringStanding, SchussLeaderboardEntry } from '../../src/api/contract';
+import type { SchussKringStanding, SchussLeaderboardEntry, SchussKring } from '../../src/api/contract';
 import { schuss } from '../../src/api/schuss';
 import { Cap } from '../../src/components/Cap';
+import { KringShield } from '../../src/components/KringShield';
 import { ErrorNote, Loading, Small, Title } from '../../src/components/ui';
 import { winRate } from '../../src/format';
 import { useSession } from '../../src/state/session';
@@ -26,11 +27,11 @@ export default function LeaderboardScreen() {
 
   const myKring = home?.me.profile?.kring ?? null;
   const chips = [
-    { slug: undefined, name: 'Iedereen', color: null as string | null },
-    ...(myKring ? [{ slug: myKring.slug, name: myKring.name, color: myKring.color }] : []),
+    { slug: undefined as string | undefined, name: 'Iedereen', kring: null as SchussKring | null },
+    ...(myKring ? [{ slug: myKring.slug, name: myKring.name, kring: myKring }] : []),
     ...(kringen.data?.kringen ?? [])
       .filter((k) => k.members > 0 && k.slug !== myKring?.slug)
-      .map((k) => ({ slug: k.slug, name: k.name, color: k.color })),
+      .map((k) => ({ slug: k.slug, name: k.name, kring: k })),
   ];
 
   return (
@@ -59,7 +60,7 @@ export default function LeaderboardScreen() {
                   onPress={() => setKring(c.slug)}
                   style={[styles.chip, active && styles.chipActive]}
                 >
-                  {c.color ? <View style={[styles.dot, { backgroundColor: c.color }]} /> : null}
+                  {c.kring ? <KringShield kring={c.kring} size={20} /> : null}
                   <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.name}</Text>
                 </Pressable>
               );
@@ -139,7 +140,7 @@ function PlayerRow({ entry, me }: { entry: SchussLeaderboardEntry; me: boolean }
       style={({ pressed }) => [styles.row, me && styles.rowMe, pressed && { opacity: 0.8 }]}
     >
       <Text style={[styles.rank, podium && styles.rankPodium]}>{rank}</Text>
-      <Cap size={podium ? 48 : 40} color={player.kring?.color} initials={player.initials} ring={rank === 1 ? 'lager' : null} />
+      <Cap size={podium ? 48 : 40} color={player.kring?.color} color2={player.kring?.color2} initials={player.initials} ring={rank === 1 ? 'lager' : null} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.name, podium && { fontSize: 17 }]} numberOfLines={1}>
           {player.name}
@@ -158,7 +159,7 @@ function KringRow({ standing, mine, onPress }: { standing: SchussKringStanding; 
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.kringRow, mine && styles.rowMe, pressed && { opacity: 0.8 }]}>
       <Text style={[styles.rank, standing.rank <= 3 && active && styles.rankPodium]}>{active ? standing.rank : '–'}</Text>
-      <View style={[styles.kringBadge, { backgroundColor: standing.kring.color }]} />
+      <KringShield kring={standing.kring} size={40} />
       <View style={{ flex: 1 }}>
         <Text style={styles.name}>{standing.kring.name}</Text>
         <Text style={styles.meta} numberOfLines={1}>
