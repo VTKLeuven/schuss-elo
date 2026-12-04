@@ -50,7 +50,7 @@ export default function LeaderboardScreen() {
 
       {view === 'spelers' ? (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={{ flexGrow: 0 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipRow}>
             {chips.map((c) => {
               const active = c.slug === kring;
               return (
@@ -187,13 +187,15 @@ const styles = StyleSheet.create({
   segmentActive: { backgroundColor: C.glass },
   segmentText: { fontFamily: F.displayBold, fontSize: 15, color: C.inkSoft },
   segmentTextActive: { color: '#fff' },
-  chips: { paddingHorizontal: S.lg, gap: 8, paddingBottom: S.md },
+  // Niet laten krimpen: de lijst eronder (flex: 1) drukt de rij anders plat op iOS.
+  chipRow: { flexGrow: 0, flexShrink: 0 },
+  chips: { paddingHorizontal: S.lg, gap: 8, paddingBottom: S.md, alignItems: 'center' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    height: 36,
+    paddingHorizontal: 14,
     borderRadius: 999,
     backgroundColor: C.paper,
     borderWidth: 1,
