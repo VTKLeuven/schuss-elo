@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Schuss",
+    "slug": "schuss-elo",
+    "scheme": "schuss",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F3F6EE",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "be.vtk.schuss"
+    },
+    "android": {
+      "package": "be.vtk.schuss"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-sqlite",
+      "expo-secure-store",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "87288c2e-1047-4e3d-abf4-3fdebe800c4e"
+      }
+    },
+    "owner": "vtk-it",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/87288c2e-1047-4e3d-abf4-3fdebe800c4e"
+    }
+  }
+}
