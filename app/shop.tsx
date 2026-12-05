@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '../src/api/client';
 import { SCHUSS_COINS_LOSS, SCHUSS_COINS_WIN, type SchussShopItem } from '../src/api/contract';
 import { schuss } from '../src/api/schuss';
-import { SchussMat } from '../src/components/SchussMat';
+import { MAT_ASPECT, SchussMat } from '../src/components/SchussMat';
 import { Button, ErrorNote, Loading } from '../src/components/ui';
 import { Alert } from '../src/dialog';
 import { useSession } from '../src/state/session';
@@ -92,7 +92,7 @@ export default function ShopScreen() {
             const affordable = item.owned || shop.data!.coins >= item.price;
             return (
               <View style={styles.item}>
-                <SchussMat mat={item} orientation="horizontal" style={styles.mat} radius={14} />
+                <SchussMat mat={item} orientation="horizontal" style={styles.mat} />
                 <View style={styles.itemRow}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.itemName}>{item.name}</Text>
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   coins: { fontFamily: F.display, fontSize: 28, color: '#fff' },
   walletNote: { fontFamily: F.body, fontSize: 13, color: 'rgba(255,255,255,0.75)' },
   item: { backgroundColor: C.paper, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: S.md, gap: S.md },
-  mat: { height: 104 },
+  mat: { aspectRatio: MAT_ASPECT },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: S.md },
   itemName: { fontFamily: F.display, fontSize: 22, color: C.ink },
   itemMeta: { fontFamily: F.body, fontSize: 14, color: C.inkSoft },

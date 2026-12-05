@@ -252,7 +252,14 @@ export type SchussMat = {
   ink: string;
   /** Een kringmat: het schild van deze kring staat in het midden. */
   kring: SchussKring | null;
+  /** Het stuk aan de rand voorbij de punt; zonder: rood. */
+  stop?: string;
+  /** Een eigen ontwerp: dit logo staat op de vliegers, in plaats van de cijfers en het schild. */
+  logo?: SchussMatLogo | null;
 };
+
+/** De logo's die de app kent voor een mat met een eigen ontwerp. */
+export type SchussMatLogo = 'elixir';
 
 export type SchussShopItem = SchussMat & { price: number; owned: boolean; equipped: boolean };
 

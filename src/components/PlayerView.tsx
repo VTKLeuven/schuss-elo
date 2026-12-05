@@ -9,7 +9,7 @@ import { C, F, S } from '../theme';
 import { Cap } from './Cap';
 import { GameCard } from './GameCard';
 import { KringShield } from './KringShield';
-import { MatBackdrop, SchussMat } from './SchussMat';
+import { MAT_ASPECT, MatBackdrop, SchussMat } from './SchussMat';
 import { RatingChart } from './RatingChart';
 import { Heading, Small } from './ui';
 
@@ -123,7 +123,7 @@ export function PlayerView({
 
         <View style={styles.section}>
           <Heading>{own ? 'Jouw mat' : 'Mat'}</Heading>
-          <SchussMat mat={mat} orientation="horizontal" style={styles.mat} radius={14} />
+          <SchussMat mat={mat} orientation="horizontal" style={styles.mat} />
           <Small>{mat.name}</Small>
           {matAction}
         </View>
@@ -232,5 +232,5 @@ const styles = StyleSheet.create({
   rivalName: { fontFamily: F.bodyBold, fontSize: 16, color: C.ink },
   rivalNote: { fontFamily: F.body, fontSize: 13, color: C.inkSoft },
   rivalRating: { fontFamily: F.display, fontSize: 22, color: C.glass },
-  mat: { height: 112 },
+  mat: { aspectRatio: MAT_ASPECT },
 });

@@ -861,6 +861,11 @@ function darken(hex: string, amount: number): string {
 
 /** Een kringmat: de donkerste kringkleur als plank, de lichtste als vliegers, het schild in het midden. */
 export function kringMat(kring: SchussKring): SchussMat {
+  // VTK heeft een eigen mat, zoals die in 't Elixir ligt: wit op antraciet, met het logo op de vliegers.
+  if (kring.slug === 'vtk') {
+    const board = '#2B2C30';
+    return { id: `kring:${kring.id}`, name: "'t Elixir-mat", board, kite: '#EEEBE4', ink: board, kring, stop: '#D9D6CF', logo: 'elixir' };
+  }
   const [dark, light] = luminance(kring.color) <= luminance(kring.color2) ? [kring.color, kring.color2] : [kring.color2, kring.color];
   const board = luminance(dark) > 0.08 ? darken(dark, 0.55) : dark;
   const kite = luminance(light) - luminance(board) < 0.25 ? '#F3F6EE' : light;

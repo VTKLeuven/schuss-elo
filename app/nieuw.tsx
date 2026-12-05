@@ -128,7 +128,7 @@ export default function NewGameScreen() {
       <Text style={styles.hint}>{hint}</Text>
 
       <View style={styles.mat}>
-        <SchussMat mat={mat} style={StyleSheet.absoluteFill} radius={20} />
+        <SchussMat mat={mat} style={StyleSheet.absoluteFill} />
         <MatHalf
           team={2}
           label="Zij"
@@ -360,16 +360,17 @@ const styles = StyleSheet.create({
   halfBottom: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
   halfWon: { borderColor: C.lager, backgroundColor: 'rgba(242,183,5,0.12)' },
   halfLost: { backgroundColor: 'rgba(0,0,0,0.5)' },
+  // Naast de smalle mat, bij het uiteinde waar het team staat.
   slots: {
     position: 'absolute',
-    left: 14,
-    right: 14,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  slot: { alignItems: 'center', width: 84, gap: 4 },
+  slot: { alignItems: 'center', width: 68, gap: 4 },
   slotName: { fontFamily: F.displayBold, fontSize: 16, color: '#fff' },
-  // Links, naast de punt van de vlieger, zodat het midden vrij blijft voor het schild.
+  // Links naast de mat, zodat het midden vrij blijft voor het schild.
   labelWrap: { position: 'absolute', left: 10 },
   teamLabel: {
     fontFamily: F.display,
