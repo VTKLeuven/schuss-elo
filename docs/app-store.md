@@ -180,15 +180,17 @@ encryptie hoef je niets te doen; `ITSAppUsesNonExemptEncryption` staat al op fal
 
 ## 9. App Review Information
 
-**Sign-In Information:** vink **Sign-in required** aan en geef een
-demo-account. Maak het op de echte server aan (via de app of
-`https://schuss.vtk.be`) en speel er een paar potjes mee met drie vrienden,
-zodat de reviewer iets ziet in de ranglijst en het profiel.
+**Sign-In Information:** vink **Sign-in required** aan en geef het
+demo-account. Dat bestaat vanzelf op de server (zie `server/src/demo.ts`):
+wie ermee inlogt, komt in een aparte demowereld met nagemaakte spelers,
+potjes en kringen. Niets daarvan is te zien voor echte spelers, en de
+reviewer ziet geen echte spelers. De demowereld begint opnieuw na zes uur of
+als iemand het demo-account verwijdert.
 
 | Veld | Invullen |
 |---|---|
-| User name | bv. `review@schuss.vtk.be` |
-| Password | een sterk wachtwoord, enkel hier gebruikt |
+| User name | `demo@schuss.vtk.be` |
+| Password | `demo` |
 | Contact | je naam, telefoonnummer, `it@vtk.be` |
 
 **Notes** (in het Engels, voor de reviewer):
@@ -197,9 +199,9 @@ zodat de reviewer iets ziet in de ranglijst en het profiel.
 Schuss is a score tracker for "schuss" (also called schietmat), a table game played by students in Leuven, Belgium: players flick a bottle cap along a mat and score 1, 2 or 3 points depending on where it lands.
 
 How to test:
-1. Log in with the demo account above (or create your own account with any e-mail address on the welcome screen).
+1. Log in with the demo account above. It opens a separate demo world with sample players and games, so nothing you do there affects real users. (You can also create your own account with any e-mail address on the welcome screen.)
 2. Tab "Potjes": games waiting for confirmation and your recent games. Tap "Potje ingeven" to enter a game: tap the empty corners to pick three other players, tap the half of the team that won, then "Ingeven".
-3. A game only counts once 3 of the 4 players confirm it ("Klopt"). The demo account has played several confirmed games already.
+3. A game only counts once 3 of the 4 players confirm it ("Klopt"). The demo account has played several confirmed games already, and has two games waiting for its confirmation on the "Potjes" tab. In the demo, the other players confirm a newly entered game automatically, so you can see the rating change right away.
 4. Tab "Ranglijst": rankings of all players, per student association ("kring") and between associations.
 5. Tab "Jij": rating history, statistics, the shop and account deletion ("Account verwijderen").
 

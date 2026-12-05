@@ -69,8 +69,8 @@ function run() {
 
   after(async () => {
     mock.close();
-    const { sql } = await import('../src/db.js');
-    await sql.end();
+    const { closeDb } = await import('../src/db.js');
+    await closeDb();
   });
 
   // --- Helpers ---------------------------------------------------------------
@@ -82,6 +82,8 @@ function run() {
     if (app) return app;
     const { migrate } = await import('../src/migrate.js');
     await migrate(() => undefined);
+    const { prepareDemo } = await import('../src/demo.js');
+    await prepareDemo();
     const { createApp } = await import('../src/app.js');
     app = createApp();
     return app;
@@ -406,5 +408,62 @@ function run() {
     assert.equal((await p1.call(`/spelers/${p.id}`)).status, 404);
     const relogin = await client()('/auth/login', 'POST', { email: `speler77-${run}@test.local`, password: 'een-goed-wachtwoord' });
     assert.equal(relogin.status, 401);
+  });
+
+  test('de demo staat los van de echte wereld', async () => {
+    const anon = client();
+    const wrong = await anon('/auth/login', 'POST', { email: 'demo@schuss.vtk.be', password: 'fout' });
+    assert.equal(wrong.status, 401);
+    const taken = await anon('/auth/register', 'POST', { name: 'Nep', email: 'demo@schuss.vtk.be', password: 'een-goed-wachtwoord' });
+    assert.equal(taken.status, 409, JSON.stringify(taken.body));
+
+    // Begin met een verse demowereld, wat een vorige run er ook in deed.
+    const old = await anon('/auth/login', 'POST', { email: 'demo@schuss.vtk.be', password: 'demo' });
+    assert.equal((await client(old.body.token)('/me', 'DELETE')).status, 200);
+
+    const login = await anon('/auth/login', 'POST', { email: ' Demo@Schuss.vtk.be ', password: 'demo' });
+    assert.equal(login.status, 200, JSON.stringify(login.body));
+    assert.ok(login.body.token.startsWith('demo.'));
+    const demo = client(login.body.token);
+
+    // Een gevulde wereld: een profiel, potjes om te bevestigen, een ranglijst met enkel nepspelers.
+    const home = await demo('/home');
+    assert.equal(home.status, 200);
+    assert.equal(home.body.me.profile.kring.slug, 'vtk');
+    assert.ok(home.body.me.profile.games > 5);
+    assert.equal(home.body.toApprove.length, 2);
+    assert.equal(home.body.waiting.length, 1);
+    const board = await demo('/ranglijst');
+    assert.ok(board.body.entries.some((e: any) => e.player.name === 'Demo Speler'));
+    assert.ok(!board.body.entries.some((e: any) => e.player.name.includes(run)), 'geen echte spelers in de demo');
+
+    // Echte spelers zien niets van de demo, en omgekeerd.
+    const [p1] = players;
+    const real = await p1.call('/ranglijst');
+    assert.ok(!real.body.entries.some((e: any) => e.player.name === 'Demo Speler'));
+    assert.equal((await p1.call('/spelers?q=Demo')).body.players.length, 0);
+    assert.equal((await demo(`/spelers/${p1.id}`)).status, 404);
+    assert.equal((await demo(`/spelers?q=${run}`)).body.players.length, 0);
+
+    // Een nieuw potje telt in de demo meteen: de medespelers bevestigen zelf.
+    const me = home.body.me.userId;
+    const others = (await demo('/spelers?q=a')).body.players.filter((p: any) => p.userId !== me).slice(0, 3);
+    const game = await demo('/potjes', 'POST', { team1: [me, others[0].userId], team2: [others[1].userId, others[2].userId], winnerTeam: 1 });
+    assert.equal(game.status, 200, JSON.stringify(game.body));
+    assert.equal(game.body.game.status, 'verified');
+    assert.ok(game.body.game.viewer.delta > 0);
+
+    // Een kring die de demo aanmaakt, blijft in de demo.
+    const kring = await demo('/kringen', 'POST', { name: `Demokring ${run}` });
+    assert.equal(kring.status, 200, JSON.stringify(kring.body));
+    assert.ok(!(await p1.call('/kringen')).body.kringen.some((k: any) => k.name === `Demokring ${run}`));
+
+    // Opnieuw inloggen binnen de paar uur houdt de wereld; na het verwijderen begint ze opnieuw.
+    const again = client((await anon('/auth/login', 'POST', { email: 'demo@schuss.vtk.be', password: 'demo' })).body.token);
+    assert.equal((await again('/home')).body.me.profile.games, home.body.me.profile.games + 1);
+    assert.equal((await again('/me', 'DELETE')).status, 200);
+    const fresh = client((await anon('/auth/login', 'POST', { email: 'demo@schuss.vtk.be', password: 'demo' })).body.token);
+    assert.equal((await fresh('/home')).body.me.profile.games, home.body.me.profile.games);
+    assert.equal((await demo('/home')).status, 401, 'de oude demosessie is weg');
   });
 }

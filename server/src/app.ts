@@ -4,6 +4,8 @@ import { z, ZodError } from 'zod';
 
 import { deleteAccount, deleteSession, login, register, throttle, userForToken } from './auth.js';
 import { SCHUSS_ERROR, SCHUSS_PASSWORD_MIN, type SchussAuthConfig } from './contract.js';
+import { inDemo, isDemo } from './db.js';
+import { DEMO_EMAIL, demoConfirm, demoLogin, isDemoLogin, isDemoToken } from './demo.js';
 import { fail, HttpError } from './errors.js';
 import {
   cancelGame,
@@ -109,13 +111,16 @@ export function createApp(options: { webDir?: string } = {}) {
 
   app.post('/auth/register', async (c) => {
     throttle(`register:${clientIp(c)}`);
-    return c.json(await register(await body(c, schemas.register)));
+    const input = await body(c, schemas.register);
+    if (input.email === DEMO_EMAIL) throw fail(SCHUSS_ERROR.emailTaken);
+    return c.json(await register(input));
   });
 
   app.post('/auth/login', async (c) => {
     const input = await body(c, schemas.login);
     throttle(`login:${clientIp(c)}`);
     throttle(`login:${input.email.toLowerCase()}`);
+    if (isDemoLogin(input.email, input.password)) return c.json(await demoLogin());
     return c.json(await login(input));
   });
 
@@ -141,11 +146,15 @@ export function createApp(options: { webDir?: string } = {}) {
   authed.use('*', async (c, next) => {
     const header = c.req.header('authorization') ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-    const userId = token ? await userForToken(token) : null;
-    if (!userId) throw fail(SCHUSS_ERROR.unauthenticated);
-    c.set('userId', userId);
-    c.set('token', token);
-    await next();
+    const handle = async () => {
+      const userId = token ? await userForToken(token) : null;
+      if (!userId) throw fail(SCHUSS_ERROR.unauthenticated);
+      c.set('userId', userId);
+      c.set('token', token);
+      await next();
+    };
+    // Een demosessie leeft in de demowereld, en alles wat ze doet ook (zie `demo.ts`).
+    await (isDemoToken(token) ? inDemo(handle) : handle());
   });
 
   authed.post('/auth/logout', async (c) => {
@@ -196,7 +205,10 @@ export function createApp(options: { webDir?: string } = {}) {
     ),
   );
 
-  authed.post('/potjes', async (c) => c.json(await createGame(c.get('userId'), await body(c, schemas.game))));
+  authed.post('/potjes', async (c) => {
+    const result = await createGame(c.get('userId'), await body(c, schemas.game));
+    return c.json(isDemo() ? await demoConfirm(c.get('userId'), result) : result);
+  });
 
   authed.get('/potjes/:id', async (c) => c.json(await getGame(c.get('userId'), c.req.param('id'))));
 

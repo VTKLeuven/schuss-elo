@@ -50,8 +50,9 @@ export function newId(): string {
   return randomUUID();
 }
 
-export async function createSession(userId: string): Promise<SchussSession> {
-  const token = randomBytes(32).toString('base64url');
+/** Een nieuwe sessie. `prefix` gaat voor het token, zoals `demo.` voor de demo (zie `demo.ts`). */
+export async function createSession(userId: string, prefix = ''): Promise<SchussSession> {
+  const token = prefix + randomBytes(32).toString('base64url');
   await sql`
     INSERT INTO sessions (token_hash, user_id, expires_at)
     VALUES (${sha256(token)}, ${userId}, now() + make_interval(days => ${SESSION_DAYS}))`;
