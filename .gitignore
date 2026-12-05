@@ -7,3 +7,5 @@ expo-env.d.ts
 .env
 .env.local
 .DS_Store
+google-play-service-account.json
+*-service-account.json

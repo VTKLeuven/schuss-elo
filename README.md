@@ -15,6 +15,7 @@ loten wie mag beginnen of om teams te maken.
 |---|---|
 | Op een server zetten (Docker + Caddy) | [DEPLOY.md](DEPLOY.md) |
 | Indienen bij Apple, met alle teksten | [docs/app-store.md](docs/app-store.md) |
+| Indienen bij Google Play, met alle teksten | [docs/play-store.md](docs/play-store.md) |
 | Instructies voor een AI-agent | [AGENTS.md](AGENTS.md) |
 | Alles lokaal klaarzetten | `./scripts/setup.sh` |
 
