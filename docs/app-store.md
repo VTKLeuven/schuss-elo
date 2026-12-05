@@ -4,7 +4,7 @@ Van nul tot "Waiting for Review". Elke stap zegt waar je klikt en wat je
 invult. Teksten om te plakken staan in een codeblok.
 
 Wat al klaar is in de repo:
-- `app.json`: naam, bundle-ID `be.vtk.schuss`, icoon, opstartscherm, `ITSAppUsesNonExemptEncryption: false`.
+- `app.json`: naam (`SchussElo` op het beginscherm), bundle-ID `be.vtk.schuss`, icoon, opstartscherm, `ITSAppUsesNonExemptEncryption: false`.
 - `eas.json`: build `production` (bouwnummer gaat vanzelf omhoog, app praat met `https://schuss.vtk.be`) en `submit`.
 - Account verwijderen in de app (Jij → Account verwijderen): verplicht voor Apple.
 - Privacybeleid en supportpagina: `https://schuss.vtk.be/privacy` en `/support` (geserveerd door de server).

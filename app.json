@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Schuss",
+    "name": "SchussElo",
     "slug": "schuss-elo",
     "scheme": "schuss",
     "version": "1.0.0",
@@ -48,8 +48,8 @@
       "output": "single",
       "bundler": "metro",
       "favicon": "./assets/images/favicon.png",
-      "name": "Schuss",
-      "shortName": "Schuss",
+      "name": "SchussElo",
+      "shortName": "SchussElo",
       "themeColor": "#0F3D2E",
       "backgroundColor": "#0F3D2E",
       "lang": "nl"
