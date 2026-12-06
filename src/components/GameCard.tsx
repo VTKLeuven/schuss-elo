@@ -49,8 +49,9 @@ function TeamRow({ game, team }: { game: SchussGame; team: 1 | 2 }) {
   const players = game.players.filter((p) => p.team === team);
   const won = game.winnerTeam === team;
   const pending = game.status === 'pending';
-  const delta = players.find((p) => p.userId && p.delta !== null)?.delta ?? null;
   const mine = game.viewer.team === team;
+  const delta =
+    (mine ? game.viewer.delta : null) ?? players.find((p) => p.userId && p.delta !== null)?.delta ?? null;
 
   return (
     <View style={[styles.team, won && styles.teamWon]}>

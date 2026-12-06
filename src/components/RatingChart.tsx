@@ -122,7 +122,9 @@ export function RatingChart({ points, start = 1000 }: { points: { rating: number
         <Text style={styles.legendText}>
           Start {start}, hoogste {values[peak]}
         </Text>
-        <Text style={styles.legendText}>{points.length - 1} potjes</Text>
+        <Text style={styles.legendText}>
+          {points.length - 1} {points.length - 1 === 1 ? 'potje' : 'potjes'}
+        </Text>
       </View>
     </View>
   );

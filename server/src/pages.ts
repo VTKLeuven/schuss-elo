@@ -31,8 +31,8 @@ function page(title: string, body: string): string {
 const PRIVACY = page(
   'Privacybeleid',
   `<h1>Privacybeleid van Schuss</h1>
-<p class="meta">Laatst bijgewerkt op 4 december 2026</p>
-<p>Schuss is een app om potjes schuss (schietmat) in te geven, ze door je medespelers te laten bevestigen en een Elo-score bij te houden. De app wordt beheerd door VTK (Vlaamse Technische Kring vzw), Leuven.</p>
+<p class="meta">Laatst bijgewerkt op 6 december 2026</p>
+<p>Schuss is een app om potjes van het caféspel schuss in te geven, ze door je medespelers te laten bevestigen en een Elo-score bij te houden. De app wordt beheerd door VTK (Vlaamse Technische Kring vzw), Leuven.</p>
 
 <h2>Wat we bewaren</h2>
 <ul>
@@ -73,7 +73,7 @@ const SUPPORT = page(
 const DELETE_ACCOUNT = page(
   'Account verwijderen',
   `<h1>Je Schuss-account verwijderen</h1>
-<p>Schuss (SchussElo) wordt aangeboden door <strong>VTK (Vlaamse Technische Kring vzw)</strong>. Je kan je account op elk moment zelf verwijderen, zowel in de app als via de browser.</p>
+<p>Schuss wordt aangeboden door <strong>VTK (Vlaamse Technische Kring vzw)</strong>. Je kan je account op elk moment zelf verwijderen, zowel in de app als via de browser.</p>
 
 <h2>Zelf verwijderen (meteen)</h2>
 <ol>

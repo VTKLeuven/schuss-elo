@@ -5,17 +5,16 @@ stap zegt waar je klikt en wat je invult. Teksten om te plakken staan in een
 codeblok.
 
 Wat al klaar is in de repo:
-- `app.json`: naam (`SchussElo` op het beginscherm), package-ID `be.vtk.schuss`, adaptief icoon, opstartscherm, deep link `schuss://`.
-- `eas.json`: build `production` (`.aab` Android App Bundle, `versionCode` gaat vanzelf omhoog, app praat met `https://schuss.vtk.be`), `preview` (`.apk` om snel te testen) en `submit.production.android`.
+- `app.json`: naam (`Schuss` op het beginscherm), package-ID `be.vtk.schuss`, adaptief icoon, opstartscherm, deep link `schuss://`.
+- `.github/workflows/android-release.yml`: EAS-vrije GitHub Actions-workflow die rechtstreeks op `ubuntu-latest` de gesigneerde `.aab` bouwt en naar Google Play uploadt (geen Expo-account of EAS-limieten nodig).
 - Account verwijderen in de app (*Jij → Account verwijderen*) én op het web.
 - Privacybeleid, hulppagina en account-verwijderpagina: `https://schuss.vtk.be/privacy`, `/support` en `/account-verwijderen` (geserveerd door de server).
-- Play Store-icoon (`512 × 512`): `docs/play-store/icon-512.png`.
-- Feature graphic (`1024 × 500`, 24-bit PNG zonder transparantie): `docs/play-store/feature-graphic.png`.
+- Play Store-assets: icoon (`docs/play-store/icon-512.png`), feature graphic (`docs/play-store/feature-graphic.png`) en 7 screenshots in 9:16 (`docs/play-store/screenshots/`).
 
 **Voor je begint:**
 1. Deploy de laatste versie van de server op `https://schuss.vtk.be` (`git pull && ./scripts/deploy.sh`, zie `DEPLOY.md`), zodat ook `https://schuss.vtk.be/account-verwijderen` online staat. De reviewer test de echte app tegen die server.
-2. **Ander Google-account dan Expo?** Geen probleem. Het Google Play Console-account (VTK IT) en het EAS/Expo-account (`vtk-it`) staan volledig los van elkaar. Je bouwt gewoon verder op `vtk-it` en uploadt de `.aab` naar het VTK IT Play Console-account.
-3. **Organisatie-account:** Omdat dit een geverifieerd Google Play organisatie-account is, geldt Google's verplichte gesloten test van 14 dagen met 12 testers **niet** — je kan meteen naar productie (of eerst kort intern testen).
+2. **Organisatie-account:** Omdat dit een geverifieerd Google Play organisatie-account is, geldt Google's verplichte gesloten test van 14 dagen met 12 testers **niet** — je kan meteen naar productie (of eerst kort intern testen).
+3. **Gebruik één buildpad voor Android:** Omdat Android via GitHub Actions en onze eigen upload-keystore bouwt, gebruik **geen** `eas build --platform android` door elkaar (EAS zou een andere keystore en `versionCode`-teller gebruiken).
 
 ---
 
@@ -41,25 +40,16 @@ Klik **Create app**.
 
 > **Let op:** De package-ID `be.vtk.schuss` (uit `app.json`) wordt gekoppeld aan dit Play Console-account zodra je de eerste `.aab` uploadt, en kan daarna niet meer gewijzigd worden.
 
-## 3. Bouwen met EAS (`.aab`)
+## 3. Bouwen met GitHub Actions (`.aab`, zonder EAS)
 
-Op je Mac, in de repo:
+De workflow `.github/workflows/android-release.yml` draait volledig gratis op GitHub (`ubuntu-latest`) en gebruikt deze 5 repository-secrets:
 
-```sh
-npm install
-npx eas-cli login              # als it@vtk.be / vtk-it, de eigenaar van het EAS-project
-npx eas-cli build --platform android --profile production
-```
+- `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`schuss-upload`), `ANDROID_KEY_PASSWORD`
+- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (zie stap 7)
 
-De eerste keer vraagt EAS of het een nieuwe **Android Keystore** (upload key) mag aanmaken — antwoord **Yes**. EAS bewaart die veilig, en Google Play regelt zelf *Play App Signing*. De build duurt 10–15 minuten in de cloud en levert een downloadlink voor het `.aab`-bestand op.
+Voor de **eerste manuele upload**: start **Actions → Android Release (Google Play) → Run workflow** met `upload_to_play: false` en download het `.aab`-artifact onderaan de run.
 
-Wil je de app eerst snel op een eigen Android-telefoon of emulator testen zonder Play Console? Bouw dan een gewone `.apk`:
-
-```sh
-npx eas-cli build --platform android --profile preview
-```
-
-Download de `.aab` van de production-build; die heb je nodig voor de eerste manuele upload in stap 6.
+Vanaf de tweede upload (of een GitHub Release): zet `upload_to_play: true` (gebruik `release_status: draft` zolang de app in Play Console nog in Concept/Draft staat; zodra de app eenmaal gepubliceerd is werkt `completed`).
 
 ## 4. App-inhoud invullen (App content)
 
@@ -83,17 +73,14 @@ Kies **All or some functionality in my app is restricted** → **Add instruction
 | Any other information | Plak het blok hieronder |
 
 ```
-Schuss is a score tracker for "schuss" (also called schietmat), a table game played by students in Leuven, Belgium.
-
-Log in with the demo account above (demo@schuss.vtk.be / demo). It opens an isolated demo world with sample players, associations and games so nothing affects real users. You can also register a new account with any e-mail address on the welcome screen.
+Log in with demo@schuss.vtk.be / demo (or register any account). It opens an isolated demo world with sample players so real users are unaffected.
 
 How to test:
-1. Tab "Potjes": view games waiting for confirmation and recent games. Tap "Potje ingeven" to enter a 2v2 game: pick three other players, tap the winning side, then tap "Ingeven".
-2. A game counts once 3 of the 4 players confirm ("Klopt"). In the demo world, newly entered games are confirmed automatically by the other demo players so you can see the Elo rating update immediately.
-3. Tab "Ranglijst": rankings for all players, per student association ("kring") and between associations.
-4. Tab "Jij": rating history, statistics, cosmetic mat shop (coins are earned only by playing; no in-app purchases) and in-app account deletion ("Account verwijderen").
+- "Potjes": confirm games or tap "Potje ingeven" to log a 2v2 match (demo players auto-confirm so Elo updates right away).
+- "Ranglijst": player & association rankings.
+- "Jij": stats, cosmetic shop (free coins only; no IAP) & "Account verwijderen".
 
-"Inloggen met VTK" is an optional login for members of VTK; regular e-mail/password login is available to everyone.
+"Inloggen met VTK" is optional; email login works for all.
 ```
 
 ### Ads
@@ -173,13 +160,13 @@ Schuss
 **Short description** (max. 80 tekens — exact 79 tekens):
 
 ```
-Elo voor schuss en schietmat: geef potjes in, bevestig en klim in de ranglijst.
+Elo voor het caféspel schuss: geef potjes in, bevestig en klim in de ranglijst.
 ```
 
 **Full description** (max. 4000 tekens):
 
 ```
-Schuss houdt de score bij van schuss, ook gekend als schietmat of leberschuss: het spel waarbij je met een kroonkurk zo ver mogelijk op de mat schiet.
+Schuss houdt de score bij van schuss, het caféspel waarbij je met een kroonkurk zo ver mogelijk op de mat schiet.
 
 Een potje ingeven duurt vijf seconden
 Tik op de mat je drie medespelers aan en tik op de helft van het team dat won. Klaar. Met "Nog eens?" staan de vier van je laatste potje al klaar.
@@ -211,9 +198,7 @@ Inloggen met een eigen account, of met je VTK-account.
 |---|---|
 | App icon | `docs/play-store/icon-512.png` (`512 × 512`, PNG) |
 | Feature graphic | `docs/play-store/feature-graphic.png` (`1024 × 500`, 24-bit PNG) |
-| Phone screenshots | Minstens 2 (liefst 4–7) Android-screenshots in **9:16** (bv. `1080 × 1920`, PNG/JPEG zonder transparantie) |
-
-> **Let op bij screenshots:** De iPhone-screenshots in `docs/app-store/screenshots/` zijn `1320 × 2868` (verhouding 2,17:1). Google Play weigert screenshots met een verhouding groter dan **2:1**. Maak dus Android-screenshots (bv. op een 1080×1920-emulator) of snijd/kader ze naar 9:16.
+| Phone & tablet screenshots | `docs/play-store/screenshots/1-potjes.png` t/m `7-wie-begint.png` (`1080 × 1920`, 9:16, 24-bit PNG; werkt voor telefoon én 7"/10"-tablets) |
 
 Klik **Save**.
 
@@ -239,35 +224,25 @@ Eerste versie van Schuss: geef je potjes in, laat je medespelers bevestigen, vol
 
 De eerste review bij Google Play duurt meestal 1–7 dagen.
 
-## 7. Automatisch uploaden met `eas submit` (optioneel, na de eerste upload)
+## 7. Automatisch uploaden via GitHub Actions (na de eerste upload)
 
-Zodra de eerste release één keer manueel in Play Console staat, kan je volgende builds rechtstreeks vanuit de terminal naar het VTK IT Play Console-account sturen met `eas submit`:
+Zodra de eerste release één keer manueel in Play Console staat, stuurt `.github/workflows/android-release.yml` nieuwe builds rechtstreeks naar het VTK IT Play Console-account:
 
 1. Ga naar https://console.cloud.google.com met het **VTK IT Google-account** en maak of selecteer een project (bv. `vtk-schuss-play`).
-2. Ga naar **APIs & Services → Library**, zoek **Google Play Android Developer API** en klik **Enable**.
-3. Ga naar **IAM & Admin → Service Accounts → Create Service Account** (naam bv. `eas-submit`, geen extra Cloud-rollen nodig) → **Done**.
+2. Ga naar **APIs & Services → Library**, zoek **Google Play Android Developer API** en klik **Enable** (gratis, geen billing nodig).
+3. Ga naar **IAM & Admin → Service Accounts → Create Service Account** (naam bv. `github-play-upload`, geen extra Cloud-rollen nodig) → **Done**.
 4. Open dat service account → tabblad **Keys → Add key → Create new key → JSON**.
-5. Bewaar het gedownloade bestand in de root van deze repo als:
-   `google-play-service-account.json`
-   (staat al in `.gitignore` — **commit dit bestand nooit**).
-6. Kopieer het e-mailadres van het service account (`eas-submit@....iam.gserviceaccount.com`).
-7. Ga in **Google Play Console → Users and permissions → Invite new users**:
+5. Plak de volledige JSON-inhoud in GitHub (**Settings → Secrets and variables → Actions**) als secret `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (verwijder het bestand daarna lokaal — **commit het nooit**).
+6. Kopieer het e-mailadres van het service account (`github-play-upload@....iam.gserviceaccount.com`).
+7. Ga in **Google Play Console → Alle apps → Gebruikers en rechten → Nieuwe gebruikers uitnodigen**:
    - Plak het e-mailadres van het service account.
-   - Geef onder **App permissions** voor **Schuss** minstens *View app information and download bulk reports*, *Release to testing tracks* (en *Release to production* als je later rechtstreeks naar productie wil submitten).
-   - Klik **Invite user → Send invite**.
-
-Vanaf nu upload je een nieuwe Android-build met:
-
-```sh
-npx eas-cli submit --platform android --profile production --latest
-```
-
-`eas.json` staat standaard op `"track": "internal"`, zodat je de build eerst in Play Console kan controleren en daarna kan promoten naar Production.
+   - Geef onder **App-rechten** voor **Schuss** minstens *App-informatie bekijken*, *Releasen naar testtracks* (en *Releasen naar productie* als je later rechtstreeks naar productie wil pushen).
+   - Klik **Gebruiker uitnodigen → Uitnodiging verzenden**.
 
 ## Later: een update
 
-- **Enkel JavaScript (de meeste wijzigingen):** `npx eas-cli update --branch production --environment production --message "…"`. Gebruikers krijgen de update bij de volgende start, zonder Play Store-review.
-- **Nieuwe native module of Expo SDK-update:** verhoog `version` in `app.json`, draai opnieuw `npx eas-cli build --platform android --profile production` (het `versionCode` gaat vanzelf omhoog) en daarna `npx eas-cli submit --platform android --profile production --latest`.
+- **Android (via GitHub Actions):** publiceer een **GitHub Release** (bv. `v1.0.2`) of start **Actions → Android Release (Google Play) → Run workflow** met `upload_to_play: true`. `versionCode` verhoogt vanzelf via `github.run_number`. Zodra de app eenmaal uit Draft-status is gepubliceerd, zet `RELEASE_STATUS` in `.github/workflows/android-release.yml` op `completed`.
+- **Server:** `cd /opt/schuss && git pull && ./scripts/deploy.sh` (zie `DEPLOY.md`).
 
 ## Aandachtspunten vóór publicatie
 

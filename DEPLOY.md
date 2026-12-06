@@ -1,8 +1,8 @@
 # Schuss op een server zetten
 
 Het resultaat: **https://schuss.vtk.be** serveert de webversie van de app (werkt
-op elke telefoon, ook zonder App Store) en de API onder `/api`, die de
-iPhone-app ook gebruikt.
+op elke telefoon, ook zonder App Store of Google Play) en de API onder `/api`,
+die de iOS- en Android-app ook gebruiken.
 
 ```
 internet ──https──▶ Caddy ──http──▶ 127.0.0.1:4000  (container "app": API + webversie)
@@ -22,7 +22,7 @@ internet ──https──▶ Caddy ──http──▶ 127.0.0.1:4000  (contain
 ## 1. Code ophalen en starten
 
 ```sh
-git clone https://github.com/d1ff1cult0/schuss-elo.git /opt/schuss
+git clone https://github.com/VTKLeuven/schuss-elo.git /opt/schuss
 cd /opt/schuss
 VTK_CLIENT_ID=... VTK_CLIENT_SECRET=... ./scripts/deploy.sh
 ```

@@ -13,7 +13,7 @@ import { C, F, S } from '../src/theme';
  * Wie begint? Zoals Chwazi: iedereen legt een vinger op het scherm, en na een
  * korte stilte kiest de telefoon er één.
  *
- * In de regels van de schietmat beslist blad-steen-schaar welk team begint, en
+ * In de regels van schuss beslist blad-steen-schaar welk team begint, en
  * kiest dat team daarna wie eerst schiet. Dit doet beide in één keer: de
  * gekozen vinger begint, en zijn team dus ook. "Teams maken" verdeelt de vingers
  * in twee kleuren, om de twee-tegen-twee te loten.

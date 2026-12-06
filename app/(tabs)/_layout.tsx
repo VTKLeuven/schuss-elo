@@ -1,6 +1,7 @@
 import { Redirect, Tabs } from 'expo-router';
 import { Beer, Trophy, UserRound } from 'lucide-react-native';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Body, Loading, Title } from '../../src/components/ui';
 import { useSession } from '../../src/state/session';
@@ -12,6 +13,7 @@ import { C, F, S } from '../../src/theme';
  */
 export default function TabsLayout() {
   const { status, home, refresh } = useSession();
+  const insets = useSafeAreaInsets();
 
   if (status === 'loading') return <Loading />;
   if (status === 'out') return <Redirect href="/welkom" />;
@@ -33,7 +35,13 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: C.glass,
         tabBarInactiveTintColor: C.inkFaint,
-        tabBarStyle: { backgroundColor: C.paper, borderTopColor: C.line, height: 84, paddingTop: 6 },
+        tabBarStyle: {
+          backgroundColor: C.paper,
+          borderTopColor: C.line,
+          height: 58 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: Math.max(insets.bottom, 8),
+        },
         tabBarLabelStyle: { fontFamily: F.displayBold, fontSize: 13 },
         tabBarBadgeStyle: { backgroundColor: C.lager, color: C.ink, fontFamily: F.displayBold },
       }}

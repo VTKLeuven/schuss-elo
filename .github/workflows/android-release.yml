@@ -16,6 +16,17 @@ on:
         options:
           - internal
           - production
+      release_status:
+        description: Release status (use draft until app is published out of Draft state)
+        type: choice
+        default: draft
+        options:
+          - draft
+          - completed
+      changes_not_sent_for_review:
+        description: Set true only if Play Console rejects automatic review submission
+        type: boolean
+        default: false
       version_name:
         description: Override versionName (defaults to app.json expo.version)
         type: string
@@ -37,13 +48,41 @@ jobs:
     runs-on: ubuntu-latest
     env:
       EXPO_PUBLIC_API_URL: https://schuss.vtk.be
-      # Standaard naar 'internal' bij een GitHub Release; verander naar 'production'
-      # als je meteen naar Google Play-review wil sturen.
+      # Standaard naar 'internal' als 'draft' zolang de app nog niet één keer live
+      # stond op Google Play. Eens gepubliceerd: zet RELEASE_STATUS op 'completed'
+      # (en eventueel RELEASE_TRACK op 'production').
       RELEASE_TRACK: internal
+      RELEASE_STATUS: draft
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Validate required secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          SHOULD_UPLOAD: ${{ github.event_name == 'release' || inputs.upload_to_play }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "Missing required secret: $name" >&2
+              exit 1
+            fi
+          done
+          if [ "$SHOULD_UPLOAD" = "true" ]; then
+            if [ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
+              echo "Missing required secret: GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" >&2
+              exit 1
+            fi
+            node -e "JSON.parse(process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON)" || {
+              echo "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not valid JSON" >&2
+              exit 1
+            }
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -105,12 +144,7 @@ jobs:
       - name: Decode upload keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "Missing ANDROID_KEYSTORE_BASE64 secret." >&2
-            exit 1
-          fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "${RUNNER_TEMP}/upload.keystore"
+        run: echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "${RUNNER_TEMP}/upload.keystore"
 
       - name: Build signed Android App Bundle (.aab)
         env:
@@ -165,5 +199,7 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: be.vtk.schuss
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          releaseName: ${{ steps.version.outputs.version_name }}
           track: ${{ inputs.track || env.RELEASE_TRACK }}
-          status: completed
+          status: ${{ inputs.release_status || env.RELEASE_STATUS }}
+          changesNotSentForReview: ${{ inputs.changes_not_sent_for_review == true }}

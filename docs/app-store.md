@@ -72,7 +72,7 @@ App Store Connect → je app → **App Information**.
 
 | Veld | Invullen |
 |---|---|
-| Subtitle | `Elo voor schuss en schietmat` |
+| Subtitle | `Elo voor het caféspel schuss` |
 | Category, Primary | Sports |
 | Category, Secondary | Social Networking |
 | Content Rights | "Does not contain, show, or access third-party content" |
@@ -136,7 +136,7 @@ Geef je potjes schuss in aan de toog, laat je tegenstanders bevestigen en klim i
 **Description:**
 
 ```
-Schuss houdt de score bij van schuss, ook gekend als schietmat of leberschuss: het spel waarbij je met een kroonkurk zo ver mogelijk op de mat schiet.
+Schuss houdt de score bij van schuss, het caféspel waarbij je met een kroonkurk zo ver mogelijk op de mat schiet.
 
 Een potje ingeven duurt vijf seconden
 Tik op de mat je drie medespelers aan en tik op de helft van het team dat won. Klaar. Met "Nog eens?" staan de vier van je laatste potje al klaar.
@@ -162,10 +162,10 @@ Met elk potje verdien je muntjes. Koop er een andere mat mee, of de mat van je k
 Inloggen met een eigen account, of met je VTK-account.
 ```
 
-**Keywords** (100 tekens, precies op):
+**Keywords** (max. 100 tekens):
 
 ```
-schuss,schietmat,leberschuss,elo,ranglijst,kring,leuven,student,kroonkurk,bierdop,toog,scorebord,vtk
+schuss,cafespel,elo,ranglijst,kring,leuven,student,kroonkurk,bierdop,toog,scorebord,vtk
 ```
 
 | Veld | Invullen |
@@ -196,7 +196,7 @@ als iemand het demo-account verwijdert.
 **Notes** (in het Engels, voor de reviewer):
 
 ```
-Schuss is a score tracker for "schuss" (also called schietmat), a table game played by students in Leuven, Belgium: players flick a bottle cap along a mat and score 1, 2 or 3 points depending on where it lands.
+Schuss is a score tracker for "schuss", a bar game played by students in Leuven, Belgium: players flick a bottle cap along a mat and score 1, 2 or 3 points depending on where it lands.
 
 How to test:
 1. Log in with the demo account above. It opens a separate demo world with sample players and games, so nothing you do there affects real users. (You can also create your own account with any e-mail address on the welcome screen.)

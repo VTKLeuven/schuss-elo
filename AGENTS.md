@@ -6,7 +6,7 @@ het helemaal voor je iets doet.
 ## Wat dit is
 
 - `app/`, `src/`: de app (Expo SDK 58, React Native, TypeScript, expo-router).
-  Draait in Expo Go, als iOS-app, en als website.
+  Draait in Expo Go, als iOS- en Android-app, en als website.
 - `server/`: de backend (Node 22, Hono, Postgres via `postgres`, zod). Eigen
   accounts met e-mail en wachtwoord, optioneel "Inloggen met VTK" (OIDC).
 - `server/src/contract.ts` is de enige bron van waarheid voor de vormen en
@@ -20,7 +20,7 @@ Volg `DEPLOY.md`. Kort:
 
 1. Controleer `docker compose version`, `caddy version` en dat `schuss.vtk.be` naar
    deze server wijst (`dig +short schuss.vtk.be` tegenover `curl -s ifconfig.me`).
-2. `git clone https://github.com/d1ff1cult0/schuss-elo.git /opt/schuss`
+2. `git clone https://github.com/VTKLeuven/schuss-elo.git /opt/schuss`
    (bestaat de map al: `git -C /opt/schuss pull`).
 3. `cd /opt/schuss && VTK_CLIENT_ID=… VTK_CLIENT_SECRET=… ./scripts/deploy.sh`
    (niet-interactief; de waarden krijg je van de gebruiker).

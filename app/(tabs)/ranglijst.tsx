@@ -146,7 +146,7 @@ function PlayerRow({ entry, me }: { entry: SchussLeaderboardEntry; me: boolean }
           {player.name}
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          {player.kring?.name ?? 'Geen kring'}, {player.games} potjes, {winRate(player.wins, player.games)} gewonnen
+          {player.kring?.name ?? 'Geen kring'}, {player.games} {player.games === 1 ? 'potje' : 'potjes'}, {winRate(player.wins, player.games)} gewonnen
         </Text>
       </View>
       <Text style={[styles.rating, podium && styles.ratingPodium]}>{player.rating}</Text>

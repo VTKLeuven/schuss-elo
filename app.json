@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "SchussElo",
+    "name": "Schuss",
     "slug": "schuss-elo",
     "scheme": "schuss",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F3F6EE",
@@ -21,6 +21,7 @@
     },
     "android": {
       "package": "be.vtk.schuss",
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#0F3D2E"
@@ -48,8 +49,8 @@
       "output": "single",
       "bundler": "metro",
       "favicon": "./assets/images/favicon.png",
-      "name": "SchussElo",
-      "shortName": "SchussElo",
+      "name": "Schuss",
+      "shortName": "Schuss",
       "themeColor": "#0F3D2E",
       "backgroundColor": "#0F3D2E",
       "lang": "nl"

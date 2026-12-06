@@ -19,14 +19,14 @@ const HEAD = `
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="SchussElo">
+<meta name="apple-mobile-web-app-title" content="Schuss">
 <meta name="theme-color" content="#0F3D2E">
 <meta name="description" content="Geef je potjes schuss in, laat ze bevestigen en zie je Elo.">
 `;
 
 const MANIFEST = {
-  name: 'SchussElo',
-  short_name: 'SchussElo',
+  name: 'Schuss',
+  short_name: 'Schuss',
   description: 'Potjes schuss ingeven, bevestigen en je Elo volgen.',
   start_url: '/',
   display: 'standalone',

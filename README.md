@@ -1,12 +1,12 @@
 # Schuss
 
-Een app om je potjes schuss (schietmat) in te geven, ze te laten bevestigen door
+Een app om je potjes van het caféspel schuss in te geven, ze te laten bevestigen door
 de andere spelers en een Elo per speler bij te houden, met een ranglijst voor
 iedereen, per kring, en tussen kringen. Met "Wie begint?" (zoals Chwazi) om te
 loten wie mag beginnen of om teams te maken.
 
-- `app/`, `src/`: de app (Expo, TypeScript). Draait in Expo Go, als iPhone-app
-  en als website.
+- `app/`, `src/`: de app (Expo, TypeScript). Draait in Expo Go, als iOS- en
+  Android-app en als website.
 - `server/`: de backend (Node, Hono, Postgres), met eigen accounts en optioneel
   "Inloggen met VTK". Serveert in productie ook de webversie: de API staat onder
   `/api`, al de rest is de app.

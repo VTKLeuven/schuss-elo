@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Search, X } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Alert } from '../src/dialog';
@@ -93,7 +93,9 @@ export default function NewGameScreen() {
       const missing = Math.max(0, 3 - result.game.approvals);
       showToast(
         result.game.status === 'verified'
-          ? 'Iemand had het al ingegeven. Met jou erbij telt het.'
+          ? result.merged
+            ? 'Iemand had het al ingegeven. Met jou erbij telt het.'
+            : 'Ingegeven en bevestigd. Je Elo is bijgewerkt.'
           : result.merged
             ? `Al ingegeven door ${firstName(result.game.createdBy.name)}: jij bevestigde. Nog ${missing} nodig.`
             : `Ingegeven. Nog ${missing} bevestigingen nodig.`,
@@ -282,7 +284,7 @@ function PlayerPicker({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <Pressable style={styles.scrim} onPress={onClose} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + S.md }]}>
           <View style={styles.grabber} />

@@ -60,7 +60,7 @@ export default function WelcomeScreen() {
       <View style={{ flex: 1 }} />
       <Text style={styles.title}>Schuss</Text>
       <Text style={styles.text}>
-        Geef je potjes schietmat in, laat ze bevestigen door je tegenstanders, en zie waar je staat tegenover de
+        Geef je potjes schuss in, laat ze bevestigen door je tegenstanders, en zie waar je staat tegenover de
         rest van Leuven.
       </Text>
       <View style={styles.actions}>

@@ -9,7 +9,6 @@ import { Alert } from '../src/dialog';
 import { errorMessage } from '../src/api/client';
 import type { SchussKringWithCount } from '../src/api/contract';
 import { schuss } from '../src/api/schuss';
-import { Cap } from '../src/components/Cap';
 import { KringShield } from '../src/components/KringShield';
 import { Body, Button, ErrorNote, Loading, Title } from '../src/components/ui';
 import { useSession } from '../src/state/session';
