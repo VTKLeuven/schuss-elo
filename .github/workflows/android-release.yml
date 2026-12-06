@@ -27,6 +27,10 @@ on:
         description: Set true only if Play Console rejects automatic review submission
         type: boolean
         default: false
+      release_notes:
+        description: Optional nl-NL Play Store release notes (<= 500 chars; defaults to GitHub Release body or commit subject)
+        type: string
+        required: false
       version_name:
         description: Override versionName (defaults to app.json expo.version)
         type: string
@@ -50,7 +54,7 @@ jobs:
       EXPO_PUBLIC_API_URL: https://schuss.vtk.be
       # Standaard naar 'internal' als 'draft' zolang de app nog niet één keer live
       # stond op Google Play. Eens gepubliceerd: zet RELEASE_STATUS op 'completed'
-      # (en eventueel RELEASE_TRACK op 'production').
+      # (en eventueel RELEASE_TRACK op 'production') om meteen automatisch uit te rollen.
       RELEASE_TRACK: internal
       RELEASE_STATUS: draft
 
@@ -99,6 +103,12 @@ jobs:
       - name: Setup Gradle caching
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Setup ccache for Android NDK
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: android-ndk-ccache
+          max-size: 1G
+
       - name: Install dependencies
         run: npm ci
 
@@ -138,6 +148,31 @@ jobs:
           console.log(`Configured Android build: versionName=${versionName}, versionCode=${versionCode}`);
           EOF
 
+      - name: Prepare Play Store release notes (nl-NL)
+        env:
+          INPUT_NOTES: ${{ inputs.release_notes }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          COMMIT_SUBJECT="$(git log -1 --pretty=%s)"
+          export COMMIT_SUBJECT
+          node - <<'EOF'
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const raw = (process.env.INPUT_NOTES || process.env.RELEASE_BODY || '').trim();
+          const fallback = `Schuss ${process.env.VERSION_NAME}: ${process.env.COMMIT_SUBJECT || 'Verbeteringen en foutoplossingen.'}`;
+          let notes = (raw || fallback).replace(/\r\n/g, '\n').trim();
+          if (notes.length > 500) {
+            notes = notes.slice(0, 497).trimEnd() + '...';
+          }
+
+          const dir = path.join(process.env.RUNNER_TEMP, 'whatsnew');
+          fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(path.join(dir, 'whatsnew-nl-NL'), notes + '\n', 'utf8');
+          console.log(`Prepared nl-NL release notes (${notes.length}/500 chars):\n${notes}`);
+          EOF
+
       - name: Prebuild Android project
         run: npx expo prebuild --platform android --clean --no-install
 
@@ -152,12 +187,21 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          CCACHE_BIN="$(which ccache)"
+          export NDK_CCACHE="$CCACHE_BIN"
+          export ANDROID_CCACHE="$CCACHE_BIN"
           cd android
           ./gradlew bundleRelease \
+            --parallel \
+            --build-cache \
+            -PreactNativeArchitectures=arm64-v8a,armeabi-v7a \
             -Pandroid.injected.signing.store.file="${RUNNER_TEMP}/upload.keystore" \
             -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+
+      - name: Show ccache statistics
+        run: ccache -s || true
 
       - name: Ensure .aab is signed with upload keystore (not debug)
         env:
@@ -200,6 +244,7 @@ jobs:
           packageName: be.vtk.schuss
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
           releaseName: ${{ steps.version.outputs.version_name }}
-          track: ${{ inputs.track || env.RELEASE_TRACK }}
+          tracks: ${{ inputs.track || env.RELEASE_TRACK }}
           status: ${{ inputs.release_status || env.RELEASE_STATUS }}
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
           changesNotSentForReview: ${{ inputs.changes_not_sent_for_review == true }}
